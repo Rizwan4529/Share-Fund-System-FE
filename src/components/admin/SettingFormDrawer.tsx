@@ -1,4 +1,5 @@
 import { useEffect } from "react";
+import { Link } from "react-router-dom";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
 import { toast } from "sonner";
@@ -25,15 +26,19 @@ import {
   type UpdateSettingFormValues,
 } from "@/lib/schemas/settings";
 import {
+  dateInputToIso,
   formatSettingDate,
+  formatSettingDay,
   formatSettingValue,
+  isFutureDate,
   optionalTrimmed,
   parseSettingValue,
+  settingActorName,
   settingCategoryLabel,
   settingValueToInput,
-  toDateInput,
 } from "@/lib/settings/value";
 import {
+  useCancelScheduledSettingChangeMutation,
   useGetSettingByKeyQuery,
   useInsertSettingMutation,
   useListSettingCategoriesQuery,
@@ -41,8 +46,15 @@ import {
 } from "@/store/api/settingsApi";
 import {
   SETTING_DATA_TYPES,
+  type ScheduledSettingChange,
   type SettingVersionEntry,
 } from "@/types/settings";
+import { ROUTES } from "@/utils/constants";
+
+const FUNDING_ACCESS_PLANS_KEY = "pricing.fundingAccessPlans";
+
+const EFFECTIVE_DATE_HINT =
+  "Leave empty to apply now. A future date schedules the change: the current value stays in use until that date.";
 
 type SettingFormDrawerProps = {
   open: boolean;
@@ -78,45 +90,132 @@ function ReadOnlyField({ label, value }: { label: string; value: string }) {
   );
 }
 
+/**
+ * Each history entry holds the value that was replaced, plus the reason and
+ * author of the change that replaced it. Shown as "old → new" so the reason
+ * reads against the change it explains. Newest first.
+ */
 function VersionHistoryList({
   entries,
+  currentValue,
 }: {
   entries: SettingVersionEntry[] | undefined;
+  currentValue: unknown;
 }) {
-  const history = [...(entries ?? [])].reverse();
+  const chronological = entries ?? [];
+  const changes = chronological
+    .map((entry, index) => ({
+      entry,
+      from: entry.value,
+      to: index + 1 < chronological.length ? chronological[index + 1].value : currentValue,
+    }))
+    .reverse();
 
   return (
     <div className="space-y-3 border-t border-border pt-4">
       <Typography variant="label">Version history</Typography>
-      {history.length === 0 ? (
+      {changes.length === 0 ? (
         <Typography variant="body-sm" color="muted">
           No previous versions yet.
         </Typography>
       ) : (
         <ol className="space-y-3">
-          {history.map((entry, index) => (
-            <li
-              key={`${entry.at ?? "entry"}-${index}`}
-              className="rounded-md border border-border bg-muted/30 px-3 py-2.5"
-            >
-              <Typography
-                variant="body-sm"
-                className="break-all font-medium text-ink-heading"
+          {changes.map(({ entry, from, to }, index) => {
+            const by = settingActorName(entry.updatedBy);
+            return (
+              <li
+                key={`${entry.at ?? "entry"}-${index}`}
+                className="rounded-md border border-border bg-muted/30 px-3 py-2.5"
               >
-                {formatSettingValue(entry.value)}
-              </Typography>
-              {entry.reason ? (
-                <Typography variant="body-sm" color="muted" className="mt-1">
-                  {entry.reason}
+                <Typography
+                  variant="body-sm"
+                  className="break-all font-medium text-ink-heading"
+                >
+                  {formatSettingValue(from)} → {formatSettingValue(to)}
                 </Typography>
-              ) : null}
-              <Typography variant="body-sm" color="muted" className="mt-1">
-                {formatSettingDate(entry.at)}
-              </Typography>
-            </li>
-          ))}
+                {entry.reason ? (
+                  <Typography variant="body-sm" color="muted" className="mt-1">
+                    {entry.reason}
+                  </Typography>
+                ) : null}
+                <Typography variant="body-sm" color="muted" className="mt-1">
+                  {formatSettingDate(entry.at)}
+                  {by ? ` · ${by}` : ""}
+                </Typography>
+              </li>
+            );
+          })}
         </ol>
       )}
+    </div>
+  );
+}
+
+/** Future-dated changes waiting for their effective date, soonest first. */
+function ScheduledChangesList({
+  settingKey,
+  changes,
+}: {
+  settingKey: string;
+  changes: ScheduledSettingChange[] | undefined;
+}) {
+  const [cancelChange, cancelState] = useCancelScheduledSettingChangeMutation();
+  const upcoming = [...(changes ?? [])].sort(
+    (a, b) => new Date(a.effectiveDate).getTime() - new Date(b.effectiveDate).getTime(),
+  );
+  if (upcoming.length === 0) return null;
+
+  const onCancel = async (changeId: string) => {
+    try {
+      await cancelChange({ key: settingKey, changeId }).unwrap();
+      toast.success("Scheduled change cancelled.");
+    } catch (error) {
+      toast.error(getApiErrorMessage(error, "Could not cancel the scheduled change."));
+    }
+  };
+
+  return (
+    <div className="space-y-3 border-t border-border pt-4">
+      <Typography variant="label">Scheduled changes</Typography>
+      <ol className="space-y-3">
+        {upcoming.map((change) => {
+          const by = settingActorName(change.updatedBy);
+          return (
+            <li
+              key={change._id}
+              className="flex items-start justify-between gap-3 rounded-md border border-info/20 bg-info-bg px-3 py-2.5"
+            >
+              <div className="min-w-0">
+                <Typography
+                  variant="body-sm"
+                  className="break-all font-medium text-ink-heading"
+                >
+                  {formatSettingValue(change.value)} from{" "}
+                  {formatSettingDay(change.effectiveDate)}
+                </Typography>
+                {change.reason ? (
+                  <Typography variant="body-sm" color="muted" className="mt-1">
+                    {change.reason}
+                  </Typography>
+                ) : null}
+                <Typography variant="body-sm" color="muted" className="mt-1">
+                  Scheduled {formatSettingDate(change.at)}
+                  {by ? ` · ${by}` : ""}
+                </Typography>
+              </div>
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                disabled={cancelState.isLoading}
+                onClick={() => void onCancel(change._id)}
+              >
+                Cancel
+              </Button>
+            </li>
+          );
+        })}
+      </ol>
     </div>
   );
 }
@@ -152,7 +251,7 @@ function CreateSettingForm({
         dataType: values.dataType,
         value: parseSettingValue(values.valueInput, values.dataType),
         description: optionalTrimmed(values.description),
-        effectiveDate: optionalTrimmed(values.effectiveDate),
+        effectiveDate: dateInputToIso(values.effectiveDate),
       }).unwrap();
       toast.success("Setting created.");
       onClose();
@@ -208,6 +307,7 @@ function CreateSettingForm({
         control={form.control}
         name="effectiveDate"
         label="Effective date"
+        description="A new setting applies as soon as it's created. Leave empty or pick today."
         calendarYearsFuture={10}
       />
       <div className="flex justify-end gap-2 pt-2">
@@ -265,19 +365,25 @@ function EditSettingForm({
       dataType: setting.dataType,
       valueInput: settingValueToInput(setting.value, setting.dataType),
       reason: "",
-      effectiveDate: toDateInput(setting.effectiveDate),
+      // The date applies to the change being made, not the current value.
+      effectiveDate: "",
     });
   }, [setting, form]);
 
   const onSubmit = async (values: UpdateSettingFormValues) => {
     try {
+      const effectiveDate = dateInputToIso(values.effectiveDate);
       await updateSetting({
         key: settingKey,
         value: parseSettingValue(values.valueInput, values.dataType),
         reason: optionalTrimmed(values.reason),
-        effectiveDate: optionalTrimmed(values.effectiveDate),
+        effectiveDate,
       }).unwrap();
-      toast.success("Setting updated.");
+      toast.success(
+        isFutureDate(effectiveDate)
+          ? `Change scheduled for ${formatSettingDay(effectiveDate)}. The current value stays in use until then.`
+          : "Setting updated.",
+      );
       onClose();
     } catch (error) {
       toast.error(getApiErrorMessage(error, "Could not update setting."));
@@ -311,6 +417,19 @@ function EditSettingForm({
         value={settingCategoryLabel(setting.category, categoriesQuery.data)}
       />
       <ReadOnlyField label="Data type" value={setting.dataType} />
+      <ReadOnlyField
+        label="Current value in effect since"
+        value={setting.effectiveDate ? formatSettingDate(setting.effectiveDate) : "—"}
+      />
+      {setting.key === FUNDING_ACCESS_PLANS_KEY ? (
+        <Typography variant="body-sm" color="muted">
+          Tip: these plans are easier to edit on the{" "}
+          <Link to={ROUTES.ADMIN_PRICING} className="font-semibold text-info hover:underline">
+            Pricing page
+          </Link>
+          , which has a form per plan.
+        </Typography>
+      ) : null}
       <SettingValueField
         control={form.control}
         dataType={dataType}
@@ -328,6 +447,7 @@ function EditSettingForm({
         control={form.control}
         name="effectiveDate"
         label="Effective date"
+        description={EFFECTIVE_DATE_HINT}
         calendarYearsFuture={10}
         disabled={updateState.isLoading}
       />
@@ -345,7 +465,14 @@ function EditSettingForm({
           Save changes
         </GoldButton>
       </div>
-      <VersionHistoryList entries={setting.versionHistory} />
+      <ScheduledChangesList
+        settingKey={setting.key}
+        changes={setting.scheduledChanges}
+      />
+      <VersionHistoryList
+        entries={setting.versionHistory}
+        currentValue={setting.value}
+      />
     </FormCommon>
   );
 }

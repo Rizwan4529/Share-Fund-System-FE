@@ -629,12 +629,14 @@ function Select<TFieldValues extends FieldValues>({
             </FormLabel>
           ) : null}
           <BaseSelect
-            value={
-              field.value == null || field.value === ""
-                ? undefined
-                : String(field.value)
-            }
-            onValueChange={field.onChange}
+            // Always controlled ("" shows the placeholder): switching between
+            // controlled and uncontrolled let Radix drop a value set by reset().
+            value={field.value == null ? "" : String(field.value)}
+            // Radix can emit "" while its hidden native <select> syncs after a
+            // reset; a real choice is never empty, so ignore it.
+            onValueChange={(value) => {
+              if (value !== "") field.onChange(value);
+            }}
             disabled={disabled}
           >
             <FormControl>

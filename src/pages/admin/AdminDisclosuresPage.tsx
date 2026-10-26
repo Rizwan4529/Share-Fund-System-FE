@@ -24,7 +24,7 @@ import {
   summarizeLegalDocuments,
   type LegalDocumentRow,
 } from "@/lib/legal/labels";
-import { formatSettingDate } from "@/lib/settings/value";
+import { formatSettingDate, formatSettingDay } from "@/lib/settings/value";
 import { useListLegalDocumentsQuery } from "@/store/api/legalApi";
 import type { LegalDocumentType } from "@/types/auth";
 
@@ -107,10 +107,20 @@ export default function AdminDisclosuresPage() {
         header: ({ column }) => (
           <DataTableColumnHeaderCommon column={column} title="Published" />
         ),
-        cell: ({ row }) =>
-          row.original.published
-            ? `v${row.original.published.version}`
-            : "None",
+        cell: ({ row }) => {
+          const { published, scheduled } = row.original;
+          return (
+            <span>
+              {published ? `v${published.version}` : "None"}
+              {scheduled ? (
+                <span className="block text-xs text-muted-soft">
+                  v{scheduled.version} from{" "}
+                  {formatSettingDay(scheduled.effectiveDate)}
+                </span>
+              ) : null}
+            </span>
+          );
+        },
         enableSorting: true,
       },
       {
@@ -126,6 +136,9 @@ export default function AdminDisclosuresPage() {
           }
           if (row.original.latest.status === "draft") {
             return <AdminStatusPill status="draft" />;
+          }
+          if (row.original.scheduled?._id === row.original.latest._id) {
+            return <AdminStatusPill status="scheduled" />;
           }
           return <AdminStatusPill status="published" />;
         },

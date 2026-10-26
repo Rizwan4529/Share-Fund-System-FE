@@ -156,9 +156,8 @@ function ActivateProgramDialog({
   };
 
   const onSubmit = async (values: ActivateProgramFormValues) => {
-    // TODO(payments): enforce the paid selection allowance here (e.g. $50 = 1
-    // program, $100 = 3) once funding-access purchases exist. The API will
-    // also reject over-limit selections then; surface its message.
+    // The API enforces the plan's program allowance (e.g. $50 = 1, $100 = 3)
+    // and refuses selection without Funding Access; its message is shown below.
     try {
       const selection = await createSelection(
         toCreateSelectionRequest(program._id, values),

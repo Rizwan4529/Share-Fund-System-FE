@@ -37,6 +37,24 @@ export type FounderPlanFundingCap = {
   premium?: number | null;
 };
 
+/** The plan's terms before a change (program lists are plain ids). */
+export type FounderPlanTermsEntry = {
+  terms: {
+    price?: number;
+    includedSuccessCenters?: string[];
+    eligiblePrograms?: string[];
+    fundingCap?: FounderPlanFundingCap;
+    majorOneTimeProgramsEligible?: boolean;
+    priorityLevel?: FounderPlanPriorityLevel;
+    bmisPlanningLevel?: FounderPlanBmisLevel;
+    founderBenefitsVersion?: string;
+  };
+  updatedBy?:
+    | string
+    | { _id: string; firstName?: string; lastName?: string; email?: string };
+  at?: string;
+};
+
 export type FounderPlan = {
   _id: string;
   name: FounderPlanName;
@@ -49,6 +67,7 @@ export type FounderPlan = {
   bmisPlanningLevel?: FounderPlanBmisLevel;
   founderBenefitsVersion?: string;
   status: FounderPlanStatus;
+  versionHistory?: FounderPlanTermsEntry[];
   createdAt?: string;
   updatedAt?: string;
 };

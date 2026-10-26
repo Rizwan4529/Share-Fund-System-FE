@@ -14,7 +14,7 @@ export default function BillingPage() {
         subtitle="Every payment and its confirmed status, newest first. Open one for full details."
         actions={
           <GoldButton variant="ghost-outline" asChild>
-            <Link to={ROUTES.ENROLLMENT}>Founding Access plans</Link>
+            <Link to={ROUTES.ENROLLMENT}>Funding Access plans</Link>
           </GoldButton>
         }
       />

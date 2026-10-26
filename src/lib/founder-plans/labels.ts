@@ -1,3 +1,4 @@
+import { formatCurrency } from "@/lib/app/greeting";
 import type {
   FounderPlan,
   FounderPlanBmisLevel,
@@ -6,10 +7,11 @@ import type {
   FounderPlanProgramRef,
 } from "@/types/founderPlans";
 
+// Tier names only: the price is admin-set and shown from the plan itself.
 export const FOUNDER_PLAN_NAME_LABELS: Record<FounderPlanName, string> = {
-  essential_100: "Essential $100",
-  expanded_500: "Expanded $500",
-  premium_1000: "Premium $1,000",
+  essential_100: "Essential",
+  expanded_500: "Expanded",
+  premium_1000: "Premium",
 };
 
 export function founderPlanNameLabel(name: FounderPlanName): string {
@@ -56,6 +58,12 @@ export function formatFundingCap(value?: number | null): string {
   return `$${value.toLocaleString()}`;
 }
 
-export function formatPlanPrice(value: number): string {
-  return `$${value.toLocaleString()}`;
+/** Same currency format the Funding Access plans use (e.g. "$1,000.00"). */
+export function formatPlanPrice(value: number, currency = "USD"): string {
+  return formatCurrency(value, currency);
+}
+
+/** "1 program", "6 programs". */
+export function programCountLabel(count: number): string {
+  return `${count} program${count === 1 ? "" : "s"}`;
 }

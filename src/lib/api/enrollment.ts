@@ -22,7 +22,7 @@ export type CheckoutPlanOption = {
   separateOffer?: boolean;
 };
 
-/** Singular / plural unit label for a Founding Access selection mode. */
+/** Singular / plural unit label for a Funding Access selection mode. */
 export function selectionUnitLabel(
   mode: "categories" | "programs" | "count",
   count: number,

@@ -29,6 +29,8 @@ export const API_PATHS = {
   SETTINGS: "/settings/",
   SETTINGS_CATEGORY: (category: string) => `/settings/category/${category}`,
   SETTING_BY_KEY: (key: string) => `/settings/${encodeURIComponent(key)}`,
+  SETTING_SCHEDULED_CHANGE: (key: string, changeId: string) =>
+    `/settings/${encodeURIComponent(key)}/scheduled/${changeId}`,
   SETTING_CATEGORIES: "/setting-categories/",
   SETTING_CATEGORY_BY_ID: (id: string) => `/setting-categories/${id}`,
   FOUNDER_PLANS: "/founder-plans/",
@@ -193,7 +195,7 @@ export const JOURNEY_STEPS: [string, string][] = [
   ["Complete your Success Profile", "A short BMIS intake that shapes your plan."],
   ["Explore Success Centers", "Browse categories and specialized programs."],
   ["Choose your categories", "Pick the goal categories included in your plan."],
-  ["Get Founding Access", "Pay once to unlock planning access."],
+  ["Get Funding Access", "Pay once to unlock planning access."],
   ["Review projections", "Budget and timeline estimates — clearly labeled."],
 ];
 
@@ -201,7 +203,7 @@ export const INCLUDED_ITEMS = [
   "Success Profile and BMIS intake",
   "Success Center categories and programs",
   "Rule-based budget and timeline projections",
-  "Founding Access enrollment and receipts",
+  "Funding Access enrollment and receipts",
 ];
 
 /** Seed list used when mock store has not loaded yet. */
@@ -243,7 +245,7 @@ export function getPageTitle(pathname: string): string {
   if (pathname.startsWith("/dashboard")) return "Dashboard";
   if (pathname.startsWith("/questionnaire")) return "Success Profile";
   if (pathname.startsWith("/success-centers")) return "Success Centers";
-  if (pathname.startsWith("/enrollment")) return "Founding Access";
+  if (pathname.startsWith("/enrollment")) return "Funding Access";
   if (pathname.startsWith("/billing")) return "Billing";
   if (pathname.startsWith("/recommendation")) return "Projections";
   if (pathname.startsWith("/account")) return "Account";

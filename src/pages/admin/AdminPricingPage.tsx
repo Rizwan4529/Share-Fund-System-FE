@@ -8,7 +8,6 @@ import {
   PowerOff,
   Wallet,
 } from "lucide-react";
-import { Link } from "react-router-dom";
 import { toast } from "sonner";
 
 import {
@@ -20,11 +19,12 @@ import {
   AdminTableIconAction,
   AdminTableToolbar,
   FounderPlanFormDrawer,
+  FundingAccessPlansCard,
 } from "@/components/admin";
+import { DialogCommon } from "@/components/common/DialogCommon";
 import { DataTableColumnHeaderCommon } from "@/components/common/DataTableColumnHeaderCommon";
 import { DataTableCommon } from "@/components/common/DataTableCommon";
 import { EmptyState } from "@/components/common/EmptyState";
-import { Typography } from "@/components/common/Typography";
 import { Spinner } from "@/components/common/LoadingScreen";
 import { Button } from "@/components/ui/button";
 import { filterRowsBySearch } from "@/hooks/useAdminTableSearch";
@@ -37,6 +37,7 @@ import {
   founderPlanNameLabel,
   founderPlanPriorityLabel,
   includedProgramCount,
+  programCountLabel,
   programNames,
 } from "@/lib/founder-plans/labels";
 import {
@@ -47,7 +48,6 @@ import {
   FOUNDER_PLAN_NAMES,
   type FounderPlan,
 } from "@/types/founderPlans";
-import { ROUTES } from "@/utils/constants";
 
 type DrawerMode = "create" | "edit";
 
@@ -56,9 +56,11 @@ export default function AdminPricingPage() {
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [drawerMode, setDrawerMode] = useState<DrawerMode>("create");
   const [editingId, setEditingId] = useState<string | null>(null);
+  const [toggling, setToggling] = useState<FounderPlan | null>(null);
 
   const listQuery = useListFounderPlansQuery();
-  const [toggleAvailability] = useToggleFounderPlanAvailabilityMutation();
+  const [toggleAvailability, toggleState] =
+    useToggleFounderPlanAvailabilityMutation();
   const plans = listQuery.data ?? [];
   const usedNames = plans.map((plan) => plan.name);
   const canCreate = usedNames.length < FOUNDER_PLAN_NAMES.length;
@@ -88,15 +90,17 @@ export default function AdminPricingPage() {
     setDrawerOpen(true);
   };
 
-  const onToggle = async (plan: FounderPlan) => {
-    const status = plan.status === "active" ? "inactive" : "active";
+  const confirmToggle = async () => {
+    if (!toggling) return;
+    const status = toggling.status === "active" ? "inactive" : "active";
     try {
-      await toggleAvailability({ id: plan._id, status }).unwrap();
+      await toggleAvailability({ id: toggling._id, status }).unwrap();
       toast.success(
         status === "active"
           ? "Founder plan activated."
           : "Founder plan deactivated.",
       );
+      setToggling(null);
     } catch (error) {
       toast.error(
         getApiErrorMessage(error, "Could not update plan availability."),
@@ -137,7 +141,7 @@ export default function AdminPricingPage() {
         ),
         cell: ({ row }) => (
           <span className="block max-w-xs truncate" title={programNames(row.original.includedSuccessCenters)}>
-            {includedProgramCount(row.original)} programs
+            {programCountLabel(includedProgramCount(row.original))}
           </span>
         ),
       },
@@ -195,7 +199,7 @@ export default function AdminPricingPage() {
                 label={active ? "Deactivate" : "Activate"}
                 icon={active ? PowerOff : Power}
                 tone={active ? "danger" : "success"}
-                onClick={() => void onToggle(row.original)}
+                onClick={() => setToggling(row.original)}
               />
             </div>
           );
@@ -266,7 +270,7 @@ export default function AdminPricingPage() {
     <section className={ADMIN_TABLE_SECTION}>
       <AdminPageHeader
         title="Pricing"
-        subtitle="Configure founder plan prices, included programs, funding caps, and availability. Values come from the database, not hard-coded fees."
+        subtitle="Configure Funding Access plans and Founder tiers: prices, programs included and availability. Values come from the database, not hard-coded fees."
         actions={
           <AdminGoldButton
             type="button"
@@ -279,17 +283,7 @@ export default function AdminPricingPage() {
         }
       />
 
-      <Typography variant="body-sm" color="muted" className="mb-3 block">
-        Funding Access plans (price and programs included) and the checkout
-        currency are administrator-configurable in{" "}
-        <Link
-          to={`${ROUTES.ADMIN_SETTINGS}?category=pricing`}
-          className="font-semibold text-info hover:underline"
-        >
-          Settings → Pricing
-        </Link>
-        .
-      </Typography>
+      <FundingAccessPlansCard />
 
       <AdminTableToolbar
         search={search}
@@ -306,6 +300,27 @@ export default function AdminPricingPage() {
         mode={drawerMode}
         planId={editingId}
         usedNames={usedNames}
+      />
+
+      <DialogCommon
+        open={Boolean(toggling)}
+        onOpenChange={(open) => {
+          if (!open) setToggling(null);
+        }}
+        title={
+          toggling?.status === "active"
+            ? `Deactivate the ${founderPlanNameLabel(toggling.name)} tier?`
+            : `Activate the ${toggling ? founderPlanNameLabel(toggling.name) : ""} tier?`
+        }
+        description={
+          toggling?.status === "active"
+            ? "Participants will no longer see this tier or be able to buy it. Existing Founders keep their tier. The change is audited."
+            : "Participants will see this tier again and can buy it at its current price."
+        }
+        confirmLabel={toggling?.status === "active" ? "Deactivate tier" : "Activate tier"}
+        confirmVariant={toggling?.status === "active" ? "destructive" : "gold"}
+        confirmLoading={toggleState.isLoading}
+        onConfirm={confirmToggle}
       />
     </section>
   );

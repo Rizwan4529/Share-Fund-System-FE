@@ -2,6 +2,7 @@
 export const AUDIT_LOG_ACTIONS = [
   "updated_setting",
   "created_setting",
+  "cancelled_setting_change",
   "adjusted_recommendation",
   "approved_recommendation",
   "reset_recommendation",
@@ -36,6 +37,7 @@ export const AUDIT_LOG_ACTIONS = [
   "updated_participant_access",
   "failed_payment",
   "exported_data",
+  "created_admin",
 ] as const;
 
 export type AuditLogAction = (typeof AUDIT_LOG_ACTIONS)[number];
@@ -54,6 +56,8 @@ export type AuditLog = {
   action: string;
   targetType: string;
   targetId?: string;
+  /** Readable name of the target (setting key, document title…), when known. */
+  targetLabel?: string | null;
   beforeValue?: unknown;
   afterValue?: unknown;
   createdAt?: string;

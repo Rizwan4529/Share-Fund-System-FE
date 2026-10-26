@@ -148,7 +148,7 @@ export type FounderStackOffer = {
 };
 
 /**
- * What a Founding Access allotment unlocks. Admin-configurable, defaulting to
+ * What a Funding Access allotment unlocks. Admin-configurable, defaulting to
  * `categories` (e.g. $50 = 1 category, $100 = 3, $500 = up to 8).
  */
 export type FoundingSelectionMode = "categories" | "programs" | "count";
@@ -158,7 +158,7 @@ export type PricingConfig = {
   foundingPriceOne: number;
   foundingPriceBundle: number;
   bundleCenterCount: number;
-  /** How Founding Access allotments are counted for participants. */
+  /** How Funding Access allotments are counted for participants. */
   selectionMode: FoundingSelectionMode;
   promoStart: string;
   promoEnd: string;

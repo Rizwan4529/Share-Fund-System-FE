@@ -52,3 +52,4 @@ export { SuccessCenterCategoryFormDrawer } from "./SuccessCenterCategoryFormDraw
 export { SuccessCenterProgramFormDrawer } from "./SuccessCenterProgramFormDrawer";
 export { WaitlistFormDrawer } from "./WaitlistFormDrawer";
 export { WaitlistCampaignCategoryFormDrawer } from "./WaitlistCampaignCategoryFormDrawer";
+export { FundingAccessPlansCard } from "./FundingAccessPlansCard";

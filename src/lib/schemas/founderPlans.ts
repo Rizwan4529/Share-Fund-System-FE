@@ -19,12 +19,13 @@ const optionalCap = z
 
 export const founderPlanFormSchema = z.object({
   name: z.enum(FOUNDER_PLAN_NAMES, { error: "Plan name is required" }),
+  // Checkout refuses a $0 tier, so a plan has to cost something.
   price: z
     .string()
     .min(1, "Price is required")
     .refine(
-      (value) => Number.isFinite(Number(value)) && Number(value) >= 0,
-      "Price cannot be negative",
+      (value) => Number.isFinite(Number(value)) && Number(value) > 0,
+      "Price must be greater than 0",
     ),
   includedSuccessCenters: z
     .array(z.string().min(1))

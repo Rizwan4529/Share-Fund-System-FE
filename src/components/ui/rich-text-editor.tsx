@@ -80,6 +80,9 @@ export function RichTextEditor({
         heading: { levels: [2, 3] },
         code: false,
         codeBlock: false,
+        // StarterKit v3 bundles these; the configured copies below replace them.
+        link: false,
+        underline: false,
       }),
       Underline,
       Placeholder.configure({ placeholder }),

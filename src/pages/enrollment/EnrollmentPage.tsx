@@ -14,53 +14,57 @@ import {
   StatusChip,
 } from "@/components/member/app";
 import { Button } from "@/components/ui/button";
-import { useAuth } from "@/context/AuthContext";
 import { getApiErrorMessage } from "@/lib/api/getApiErrorMessage";
 import type { CheckoutPlanOption } from "@/lib/api/enrollment";
 import { toCheckoutOption } from "@/lib/founder-plans/checkout";
-import { foundingAccessState } from "@/lib/auth/roles";
+import { formatPlanPrice } from "@/lib/founder-plans/labels";
 import { useListFounderPlansQuery } from "@/store/api/founderPlansApi";
+import { useGetMyStatusQuery } from "@/store/api/meApi";
 import { formatCurrency } from "@/lib/app/greeting";
 import { useListFundingAccessPlansQuery } from "@/store/api/paymentsApi";
 import { ROUTES, checkoutPath } from "@/utils/constants";
 import { cn } from "@/lib/utils";
 
 export default function EnrollmentPage() {
-  const { user } = useAuth();
   const navigate = useNavigate();
   const plansQuery = useListFounderPlansQuery();
+  // Founder prices use the checkout currency the Funding Access plans carry.
+  const currency = useListFundingAccessPlansQuery().data?.[0]?.currency ?? undefined;
+  const statusQuery = useGetMyStatusQuery();
+  const planningActive = statusQuery.data?.planningAccessStatus === "active";
   const plans = (plansQuery.data ?? []).map(toCheckoutOption);
   const founding = plans.filter((plan) => !plan.separateOffer);
   const founderStack = plans.filter((plan) => plan.separateOffer);
-  const enrolled = (user?.foundingStatus ?? "none") !== "none";
 
   return (
     <AppPageContainer>
       <ParticipantPageHeader
-        overline="Founding Access"
-        title="Choose a Founding Plan"
+        overline="Funding Access"
+        title="Choose your Funding Access plan"
         subtitle={
           <>
-            Prices and limits come from the founder plans configured by admin.
-            Founding Participant Status:{" "}
+            Choose the level of Funding Access that matches the number of
+            Success Center categories you want to plan. Pricing and access
+            options are administrator-configurable. Planning Access:{" "}
             <StatusChip
-              tone={enrolled ? "success" : "muted"}
+              tone={planningActive ? "success" : "muted"}
               className="ml-1 align-middle normal-case tracking-normal"
             >
-              {foundingAccessState(user?.foundingStatus ?? "none")}
+              {planningActive ? "Active" : "Not Active"}
             </StatusChip>
           </>
         }
         actions={
           <GoldButton variant="ghost-outline" asChild>
-            <Link to={ROUTES.BILLING}>Founding Access Payment History</Link>
+            <Link to={ROUTES.BILLING}>View Funding Access Payment History</Link>
           </GoldButton>
         }
       />
 
       <InfoCallout className="mb-6">
-        Founding Access unlocks Success Center planning tools. Budgets and
-        timelines are projections only — live funding is not active.
+        Funding Access unlocks Success Center selection, personalized BMIS
+        planning, budget recommendations, and projected timelines. Phase 1 does
+        not include funding activation or distribution.
       </InfoCallout>
 
       <FundingAccessPlans />
@@ -103,6 +107,7 @@ export default function EnrollmentPage() {
                   <PlanCard
                     key={plan.plan}
                     plan={plan}
+                    currency={currency}
                     onCheckout={() =>
                       navigate(checkoutPath("founder_tier", plan.plan))
                     }
@@ -123,6 +128,7 @@ export default function EnrollmentPage() {
                   <PlanCard
                     key={plan.plan}
                     plan={plan}
+                    currency={currency}
                     featured
                     onCheckout={() =>
                       navigate(checkoutPath("founder_tier", plan.plan))
@@ -147,7 +153,7 @@ export default function EnrollmentPage() {
           to={ROUTES.BILLING}
           className="font-semibold text-ink-heading hover:underline"
         >
-          Founding Access Payment History
+          View Funding Access Payment History
         </Link>
       </div>
     </AppPageContainer>
@@ -210,10 +216,12 @@ function FundingAccessPlans() {
 
 function PlanCard({
   plan,
+  currency,
   featured,
   onCheckout,
 }: {
   plan: CheckoutPlanOption;
+  currency?: string;
   featured?: boolean;
   onCheckout: () => void;
 }) {
@@ -249,7 +257,7 @@ function PlanCard({
 
       <div className="mt-4 flex items-baseline gap-1">
         <span className="font-display text-[32px] font-bold tracking-tight text-ink-heading">
-          ${plan.price}
+          {formatPlanPrice(plan.price, currency)}
         </span>
         <span className="text-sm text-muted-soft">one-time</span>
       </div>

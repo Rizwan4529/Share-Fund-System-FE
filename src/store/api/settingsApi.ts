@@ -67,6 +67,19 @@ export const settingsApi = baseApi.injectEndpoints({
         { type: "Setting", id: "LIST" },
       ],
     }),
+    cancelScheduledSettingChange: builder.mutation<
+      Setting,
+      { key: string; changeId: string }
+    >({
+      query: ({ key, changeId }) => ({
+        url: API_PATHS.SETTING_SCHEDULED_CHANGE(key, changeId),
+        method: "DELETE",
+      }),
+      invalidatesTags: (_result, _error, { key }) => [
+        { type: "Setting", id: key },
+        { type: "Setting", id: "LIST" },
+      ],
+    }),
     listSettingCategories: builder.query<SettingCategory[], void>({
       query: () => API_PATHS.SETTING_CATEGORIES,
       providesTags: (result) =>
@@ -125,6 +138,7 @@ export const {
   useGetSettingByKeyQuery,
   useInsertSettingMutation,
   useUpdateSettingMutation,
+  useCancelScheduledSettingChangeMutation,
   useListSettingCategoriesQuery,
   useCreateSettingCategoryMutation,
   useUpdateSettingCategoryMutation,

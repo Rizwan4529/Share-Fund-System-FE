@@ -51,7 +51,7 @@ export function PaymentHistoryList({ limit }: { limit?: number }) {
         variant="muted"
         size="compact"
         title="No payments yet"
-        description="Your Founding Access, Founder tier and program activation payments will appear here."
+        description="Your Funding Access, Founder tier and program activation payments will appear here."
         action={
           <GoldButton asChild>
             <Link to={ROUTES.ENROLLMENT}>View plans</Link>

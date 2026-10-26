@@ -17,9 +17,25 @@ export type SettingCategory = {
   updatedAt?: string;
 };
 
+/** Who made a change: an id, or the user when the API populates it. */
+export type SettingUserRef =
+  | string
+  | { _id: string; firstName?: string; lastName?: string; email?: string };
+
+/** A replaced value: `value` is what was in place before the change. */
 export type SettingVersionEntry = {
   value: unknown;
-  updatedBy?: string;
+  updatedBy?: SettingUserRef;
+  at?: string;
+  reason?: string;
+};
+
+/** A future-dated change that becomes the value on its effective date. */
+export type ScheduledSettingChange = {
+  _id: string;
+  value: unknown;
+  effectiveDate: string;
+  updatedBy?: SettingUserRef;
   at?: string;
   reason?: string;
 };
@@ -32,6 +48,7 @@ export type Setting = {
   dataType: SettingDataType;
   description?: string;
   versionHistory?: SettingVersionEntry[];
+  scheduledChanges?: ScheduledSettingChange[];
   effectiveDate?: string;
   updatedBy?: string;
   createdAt?: string;
@@ -61,3 +78,12 @@ export type CreateSettingCategoryRequest = {
 };
 
 export type UpdateSettingCategoryRequest = Partial<CreateSettingCategoryRequest>;
+
+/** One entry of the `pricing.fundingAccessPlans` setting. */
+export type FundingAccessPlanConfig = {
+  key: string;
+  label: string;
+  price: number;
+  programAllowance: number;
+  active?: boolean;
+};

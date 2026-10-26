@@ -62,7 +62,7 @@ export default function AdminAuditPage() {
         logs,
         search,
         (log) =>
-          `${actionLabel(log.action)} ${actorLabel(log.actorId)} ${log.targetType} ${log.targetId ?? ""}`,
+          `${actionLabel(log.action)} ${actorLabel(log.actorId)} ${log.targetType} ${log.targetLabel ?? ""} ${log.targetId ?? ""}`,
       ),
     [logs, search],
   );
@@ -104,8 +104,16 @@ export default function AdminAuditPage() {
         header: ({ column }) => (
           <DataTableColumnHeaderCommon column={column} title="Target" />
         ),
-        cell: ({ row }) =>
-          `${row.original.targetType}${row.original.targetId ? ` · ${row.original.targetId}` : ""}`,
+        cell: ({ row }) => (
+          <span title={row.original.targetId}>
+            {row.original.targetType}
+            {row.original.targetLabel
+              ? ` · ${row.original.targetLabel}`
+              : row.original.targetId
+                ? ` · ${row.original.targetId}`
+                : ""}
+          </span>
+        ),
         enableSorting: true,
       },
       {

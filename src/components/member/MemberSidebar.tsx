@@ -23,7 +23,7 @@ const NAV = [
   },
   {
     to: ROUTES.ENROLLMENT,
-    label: "Founding Access",
+    label: "Funding Access",
     icon: <NavIconRewards />,
   },
   { to: ROUTES.BILLING, label: "Billing", icon: <NavIconBilling /> },

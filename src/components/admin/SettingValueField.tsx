@@ -12,7 +12,7 @@ type SettingValueFieldProps<TFieldValues extends FieldValues> = {
 
 const VALUE_HINTS: Record<SettingDataType, string> = {
   number: "Numeric value (for example 2500)",
-  percentage: "Numeric percentage (for example 2.5)",
+  percentage: "Percentage between 0 and 100 (for example 2.5)",
   object: 'JSON object (for example {"min": 1, "max": 10})',
   array: 'JSON array (for example ["a", "b"])',
 };

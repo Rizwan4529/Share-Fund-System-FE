@@ -89,7 +89,7 @@ export default function RecommendationPage() {
             </GoldButton>
             {rec ? (
               <GoldButton asChild>
-                <Link to={ROUTES.ENROLLMENT}>Founding Access</Link>
+                <Link to={ROUTES.ENROLLMENT}>Funding Access</Link>
               </GoldButton>
             ) : null}
           </div>
@@ -246,7 +246,7 @@ export default function RecommendationPage() {
               </ul>
               <div className="mt-5 flex flex-wrap gap-3">
                 <GoldButton asChild>
-                  <Link to={ROUTES.ENROLLMENT}>View Founding Access</Link>
+                  <Link to={ROUTES.ENROLLMENT}>View Funding Access</Link>
                 </GoldButton>
                 <GoldButton variant="ghost-outline" asChild>
                   <Link to={ROUTES.SUCCESS_CENTERS}>Explore Success Centers</Link>

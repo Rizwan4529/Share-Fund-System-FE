@@ -72,7 +72,7 @@ export default function PaymentCancelPage() {
               </GoldButton>
             ) : null}
             <GoldButton variant="ghost-outline" asChild>
-              <Link to={ROUTES.ENROLLMENT}>Back to Founding Access</Link>
+              <Link to={ROUTES.ENROLLMENT}>Back to Funding Access</Link>
             </GoldButton>
           </div>
         }

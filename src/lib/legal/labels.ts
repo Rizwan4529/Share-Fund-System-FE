@@ -3,11 +3,15 @@ import {
   type LegalDocument,
   type LegalDocumentType,
 } from "@/types/auth";
+import { legalVersionStates } from "./versions";
 
 export type LegalDocumentRow = {
   documentType: LegalDocumentType;
   latest: LegalDocument | null;
+  /** The version participants see now. */
   published: LegalDocument | null;
+  /** A published version waiting for its effective date, if any. */
+  scheduled: LegalDocument | null;
 };
 
 export function legalDocumentTypeLabel(type: string): string {
@@ -35,10 +39,12 @@ export function summarizeLegalDocuments(
     const versions = documents
       .filter((document) => document.documentType === documentType)
       .sort((a, b) => b.version - a.version);
+    const states = legalVersionStates(versions);
     return {
       documentType,
       latest: versions[0] ?? null,
-      published: versions.find((document) => document.status === "published") ?? null,
+      published: versions.find((document) => states.get(document._id) === "current") ?? null,
+      scheduled: versions.find((document) => states.get(document._id) === "scheduled") ?? null,
     };
   });
 }

@@ -25,6 +25,7 @@ import { useClientTablePage } from "@/hooks/useClientTablePage";
 import { getApiErrorMessage } from "@/lib/api/getApiErrorMessage";
 import {
   formatSettingDate,
+  formatSettingDay,
   formatSettingValue,
   settingCategoryLabel,
 } from "@/lib/settings/value";
@@ -134,7 +135,10 @@ export default function AdminSettingsPage() {
           <DataTableColumnHeaderCommon column={column} title="Value" />
         ),
         cell: ({ row }) => (
-          <span className="block max-w-xs truncate font-mono text-xs">
+          <span
+            className="block max-w-56 truncate font-mono text-xs"
+            title={formatSettingValue(row.original.value)}
+          >
             {formatSettingValue(row.original.value)}
           </span>
         ),
@@ -145,7 +149,11 @@ export default function AdminSettingsPage() {
         header: ({ column }) => (
           <DataTableColumnHeaderCommon column={column} title="Effective date" />
         ),
-        cell: ({ row }) => formatSettingDate(row.original.effectiveDate),
+        cell: ({ row }) => (
+          <span title={formatSettingDate(row.original.effectiveDate)}>
+            {formatSettingDay(row.original.effectiveDate)}
+          </span>
+        ),
         enableSorting: true,
       },
       {
@@ -153,7 +161,11 @@ export default function AdminSettingsPage() {
         header: ({ column }) => (
           <DataTableColumnHeaderCommon column={column} title="Updated at" />
         ),
-        cell: ({ row }) => formatSettingDate(row.original.updatedAt),
+        cell: ({ row }) => (
+          <span title={formatSettingDate(row.original.updatedAt)}>
+            {formatSettingDay(row.original.updatedAt)}
+          </span>
+        ),
         enableSorting: true,
       },
       {
