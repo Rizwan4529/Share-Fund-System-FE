@@ -4,14 +4,12 @@ import { ArrowRight, LayoutGrid } from "lucide-react";
 import { EmptyState } from "@/components/common/EmptyState";
 import { GoldButton } from "@/components/common/GoldButton";
 import { Typography } from "@/components/common/Typography";
-import {
-  AppPageContainer,
-  InfoCallout,
-  ParticipantPageHeader,
-} from "@/components/member/app";
+import { AppPageContainer, ParticipantPageHeader } from "@/components/member/app";
 import { CategoryIconBadge } from "@/components/success-centers/SuccessCenterBadges";
+import { SuccessCentersNotices } from "@/components/success-centers/SuccessCentersNotices";
 import { Button } from "@/components/ui/button";
 import { getApiErrorMessage } from "@/lib/api/getApiErrorMessage";
+import { SUCCESS_CENTERS_COPY } from "@/lib/success-centers/labels";
 import { useListBrowseCategoriesQuery } from "@/store/api/successCenterBrowseApi";
 import { useAppSelector } from "@/store/hooks";
 import { ROUTES, successCenterCategoryPath } from "@/utils/constants";
@@ -26,7 +24,7 @@ export default function SuccessCentersBrowsePage() {
       <ParticipantPageHeader
         overline="BMIS"
         title="Success Centers"
-        subtitle="Explore Success Center categories and the programs inside them. Browsing is always free."
+        subtitle={SUCCESS_CENTERS_COPY.intro}
         actions={
           signedIn ? (
             <GoldButton variant="ghost-outline" asChild>
@@ -36,10 +34,7 @@ export default function SuccessCentersBrowsePage() {
         }
       />
 
-      <InfoCallout className="mb-5">
-        Open any category to see its programs, then activate the ones you want
-        to work toward.
-      </InfoCallout>
+      <SuccessCentersNotices />
 
       {categoriesQuery.isLoading ? (
         <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
@@ -71,7 +66,7 @@ export default function SuccessCentersBrowsePage() {
           icon={LayoutGrid}
           variant="muted"
           title="No Success Centers available yet"
-          description="Check back soon — new categories are on the way."
+          description="Check back soon. New categories are on the way."
         />
       ) : (
         <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">

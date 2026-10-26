@@ -259,7 +259,7 @@ export function SettingCategoryManageDrawer({
             ? `Delete ${pendingDelete.label}?`
             : "Delete category?"
         }
-        description="This permanently deletes the category and every setting that uses it. This cannot be undone."
+        description="Only an empty category can be deleted. A category that still holds settings is kept, because the platform reads them."
         confirmLabel="Delete category"
         confirmVariant="destructive"
         confirmLoading={deleteState.isLoading}

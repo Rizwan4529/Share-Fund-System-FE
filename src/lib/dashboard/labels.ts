@@ -12,7 +12,9 @@ export const DASHBOARD_COPY = {
     "Choose a Funding Access plan to select and begin planning your Success Centers.",
   centersEmptyWithAccess:
     "Browse Success Centers and choose a program to begin planning.",
+  participantStatusTitle: "Funding Participant Status",
   planningAccessInactiveTitle: "Planning Access Not Active",
+  planningAccessActiveTitle: "Planning Access Active",
   planningAccessInactiveBody:
     "Choose a Funding Access plan to unlock Success Center selection and BMIS planning tools.",
   planningAccessActiveBody:
@@ -40,6 +42,20 @@ export const ACCOUNT_STATUS_CHIPS: Record<
   pending_verification: { label: "Email not verified", tone: "gold" },
   suspended: { label: "Suspended", tone: "gold" },
   closed: { label: "Closed", tone: "muted" },
+};
+
+/**
+ * Header status: Founder standing for Founders, otherwise the approved
+ * Planning Access wording (a Funding Access buyer is active, not "Not active").
+ */
+export const participantStatusChip = (
+  dashboard: ParticipantDashboard,
+): { label: string; tone: StatusChipTone } => {
+  const { founder } = dashboard.participant;
+  if (founder.status !== "none") return { label: founder.statusLabel, tone: "success" };
+  return dashboard.planningAccess.active
+    ? { label: DASHBOARD_COPY.planningAccessActiveTitle, tone: "success" }
+    : { label: DASHBOARD_COPY.planningAccessInactiveTitle, tone: "muted" };
 };
 
 export const ENROLLMENT_STATUS_CHIPS: Record<

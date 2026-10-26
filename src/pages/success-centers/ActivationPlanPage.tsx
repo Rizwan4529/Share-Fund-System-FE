@@ -60,10 +60,14 @@ type Choice = PlanChoice | null;
 
 export default function ActivationPlanPage() {
   const { selectionId = "" } = useParams();
-  const planQuery = useGetActivationPlanQuery(selectionId, { skip: !selectionId });
-  const [calculate, calcState] = useCalculateActivationMutation();
   const selectionsQuery = useListMySelectionsQuery();
   const selection = selectionsQuery.data?.find((item) => item._id === selectionId);
+  // Planning-only programs never have a plan, so don't ask for one (a 404).
+  const knownPlanningOnly = selection?.programId?.programType === "planning";
+  const planQuery = useGetActivationPlanQuery(selectionId, {
+    skip: !selectionId || selectionsQuery.isLoading || knownPlanningOnly,
+  });
+  const [calculate, calcState] = useCalculateActivationMutation();
 
   // No stored plan yet (404) → calculate one, once, automatically.
   const noStoredPlan = planQuery.isError && isNotFoundError(planQuery.error);
@@ -75,7 +79,7 @@ export default function ActivationPlanPage() {
   }, [noStoredPlan, calculate, selectionId]);
 
   const plan = planQuery.currentData;
-  const isPlanningOnly = calcState.data?.activationRequired === false;
+  const isPlanningOnly = knownPlanningOnly || calcState.data?.activationRequired === false;
 
   const header = (
     <ParticipantPageHeader

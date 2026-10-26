@@ -1,7 +1,7 @@
 import type {
   AffordabilityStatus,
   OptionProjection,
-  PlanLabel,
+  PlanChoice,
   ProjectionBasis,
   ProjectionStatus,
 } from "@/types/activation";
@@ -54,12 +54,17 @@ export type DashboardRecommendation = {
   activationPercentage: number | null;
   recommendedActivation: number | null;
   affordabilityStatus: AffordabilityStatus;
-  /** The chosen plan, else the fastest plan that fits; null when none fits. */
+  /**
+   * The chosen plan (a paced plan or the one-time payment), else the fastest
+   * plan that fits; null when none fits. One-time has no schedule (nulls).
+   */
   featuredOption: {
-    label: PlanLabel;
+    label: PlanChoice;
     reason: "selected" | "fits_budget";
-    months: number;
-    scheduledPayment: number;
+    months: number | null;
+    scheduledPayment: number | null;
+    /** Last, smaller payment of a paced plan; null when all are equal. */
+    finalPayment: number | null;
     totalActivationRequirement: number;
     projection: OptionProjection | null;
   } | null;
@@ -101,4 +106,6 @@ export type DashboardPayment = {
   date: string;
   reference: string | null;
   refundStatus?: string;
+  failureReason: string | null;
+  lastAttemptFailureReason: string | null;
 };

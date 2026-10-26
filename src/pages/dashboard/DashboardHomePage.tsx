@@ -19,7 +19,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { useAuth } from "@/context/AuthContext";
 import { getApiErrorMessage } from "@/lib/api/getApiErrorMessage";
 import { getFirstName, getTimeGreeting } from "@/lib/app/greeting";
-import { DASHBOARD_COPY } from "@/lib/dashboard/labels";
+import { DASHBOARD_COPY, participantStatusChip } from "@/lib/dashboard/labels";
 import { useGetMyDashboardQuery } from "@/store/api/meApi";
 
 /** Participant home: one GET /me/dashboard call feeds every section. */
@@ -30,17 +30,14 @@ export default function DashboardHomePage() {
   const dashboard = query.data;
   const firstName = dashboard?.participant.firstName ?? getFirstName(user?.name ?? "there");
 
+  const statusChip = dashboard ? participantStatusChip(dashboard) : null;
   const header = (
     <ParticipantPageHeader
       overline="Participant dashboard"
       title={getTimeGreeting(firstName)}
       subtitle={DASHBOARD_COPY.intro}
       actions={
-        dashboard ? (
-          <StatusChip tone={dashboard.participant.founder.status === "none" ? "muted" : "success"}>
-            {dashboard.participant.founder.statusLabel}
-          </StatusChip>
-        ) : null
+        statusChip ? <StatusChip tone={statusChip.tone}>{statusChip.label}</StatusChip> : null
       }
     />
   );

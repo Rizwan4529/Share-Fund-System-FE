@@ -44,7 +44,7 @@ const ACTIVITY_ICONS = {
 } as const;
 
 const ACTIVITY_LABELS: Record<AdminActivity["type"], string> = {
-  signup: "New participant",
+  signup: "Account Created",
   selection: "Success Center selected",
   payment: "Payment",
 };
@@ -73,7 +73,7 @@ export default function AdminOverviewPage() {
     <>
       <AdminPageHeader
         title="Overview"
-        subtitle="Founding Participant control panel — participants, Success Centers, Funding Access and recent activity."
+        subtitle="Founding Participant control panel: participants, Success Centers, Funding Access and recent activity."
         actions={
           <GoldButton size="sm" variant="outline" onClick={() => void query.refetch()}>
             Refresh

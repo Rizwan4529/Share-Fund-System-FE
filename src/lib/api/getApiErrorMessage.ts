@@ -9,8 +9,10 @@ function isSerializedError(error: unknown): error is SerializedError {
   return typeof error === "object" && error !== null && "message" in error;
 }
 
+// Only the API's JSON { message } is shown. A plain-text body comes from a
+// proxy or server page ("Internal Server Error", HTML) and isn't meant for
+// participants, so the caller's friendly fallback is used instead.
 function messageFromData(data: unknown): string | null {
-  if (typeof data === "string" && data.trim()) return data;
   if (typeof data === "object" && data !== null && "message" in data) {
     const message = (data as { message?: unknown }).message;
     if (typeof message === "string" && message.trim()) return message;

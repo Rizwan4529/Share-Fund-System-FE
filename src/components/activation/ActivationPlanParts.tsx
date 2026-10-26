@@ -201,7 +201,7 @@ export function PacedOptionCard({
       <Typography variant="body-sm" className="mt-1 text-muted-soft">
         for {option.months} {option.months === 1 ? "month" : "months"}
         {option.finalPayment != null && option.finalPayment !== option.scheduledPayment
-          ? `, then a final ${formatCurrency(option.finalPayment, currency)}`
+          ? `, last payment ${formatCurrency(option.finalPayment, currency)}`
           : ""}
       </Typography>
       <dl className="mt-4 w-full space-y-1.5 border-t border-line pt-3 text-sm">

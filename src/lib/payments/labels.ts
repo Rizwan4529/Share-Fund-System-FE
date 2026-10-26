@@ -25,8 +25,8 @@ const FAILED_REASON_LABELS: Record<string, string> = {
 /** Status label for one payment, using its failure / decline details. */
 export const paymentStatusDisplay = (payment: {
   status: PaymentRecordStatus;
-  failureReason?: string;
-  lastAttemptFailureReason?: string;
+  failureReason?: string | null;
+  lastAttemptFailureReason?: string | null;
 }): { label: string; tone: StatusChipTone } => {
   if (payment.status === "failed" && payment.failureReason) {
     const label = FAILED_REASON_LABELS[payment.failureReason];

@@ -4,8 +4,9 @@ export function getFirstName(fullName: string): string {
 
 export function getTimeGreeting(firstName: string): string {
   const hr = new Date().getHours();
+  // Before 5 AM still counts as the evening before.
   const period =
-    hr < 12 ? "Good morning" : hr < 18 ? "Good afternoon" : "Good evening";
+    hr < 5 ? "Good evening" : hr < 12 ? "Good morning" : hr < 18 ? "Good afternoon" : "Good evening";
   return `${period}, ${firstName}.`;
 }
 

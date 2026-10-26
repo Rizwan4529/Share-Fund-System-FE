@@ -13,12 +13,14 @@ import {
 } from "@/components/member/app";
 import { ProgramActivateAction } from "@/components/success-centers/ProgramActivateAction";
 import { ProgramTags } from "@/components/success-centers/SuccessCenterBadges";
+import { SuccessCentersNotices } from "@/components/success-centers/SuccessCentersNotices";
 import { Button } from "@/components/ui/button";
 import { useSelectedProgramIds } from "@/hooks/useSelectedProgramIds";
 import {
   getApiErrorMessage,
   isNotFoundError,
 } from "@/lib/api/getApiErrorMessage";
+import { SUCCESS_CENTERS_COPY } from "@/lib/success-centers/labels";
 import { useListCategoryProgramsQuery } from "@/store/api/successCenterBrowseApi";
 import { useAppSelector } from "@/store/hooks";
 import { ROUTES, successCenterProgramPath } from "@/utils/constants";
@@ -99,6 +101,8 @@ export default function SuccessCenterDetailPage() {
         }
       />
 
+      <SuccessCentersNotices />
+
       {category.programsIntroduction ? (
         <InfoCallout className="mb-5 whitespace-pre-line">
           {category.programsIntroduction}
@@ -110,7 +114,7 @@ export default function SuccessCenterDetailPage() {
           icon={Layers}
           variant="muted"
           title="No programs in this category yet"
-          description="New programs are added regularly — check back soon."
+          description={SUCCESS_CENTERS_COPY.emptyPrograms}
         />
       ) : (
         <div className="grid gap-4 lg:grid-cols-2">

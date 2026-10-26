@@ -11,8 +11,7 @@ import type { PaymentRecord } from "@/types/payments";
 export function PaymentStatusChip({
   payment,
 }: {
-  payment: Pick<PaymentRecord, "status"> &
-    Partial<Pick<PaymentRecord, "failureReason" | "lastAttemptFailureReason">>;
+  payment: Parameters<typeof paymentStatusDisplay>[0];
 }) {
   const { label, tone } = paymentStatusDisplay(payment);
   return <StatusChip tone={tone}>{label}</StatusChip>;

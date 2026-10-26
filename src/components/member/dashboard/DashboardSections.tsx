@@ -75,28 +75,26 @@ export function StatusSummary({ dashboard }: { dashboard: ParticipantDashboard }
   const completion = successProfile?.completionPercentage ?? 0;
   const profileComplete = successProfile?.status === "complete";
 
-  return (
-    <div className="grid gap-4 md:grid-cols-3">
-      <AppSurfaceCard>
-        <SectionLabel tone="navy">Participant status</SectionLabel>
-        <Typography as="p" variant="h5" className="mt-3 font-display text-[20px] font-bold text-ink-heading">
-          {participant.founder.statusLabel}
-        </Typography>
-        <div className="mt-3">
-          <StatusChip tone={account.tone}>{account.label}</StatusChip>
-        </div>
-      </AppSurfaceCard>
+  const isFounder = participant.founder.status !== "none";
 
+  return (
+    <div className="grid gap-4 md:grid-cols-2">
       <AppSurfaceCard>
-        <SectionLabel tone="navy">Planning Access</SectionLabel>
+        <SectionLabel tone="navy">{DASHBOARD_COPY.participantStatusTitle}</SectionLabel>
         <Typography as="p" variant="h5" className="mt-3 font-display text-[20px] font-bold text-ink-heading">
-          {planningAccess.active ? "Active" : "Not Active"}
+          {planningAccess.active
+            ? DASHBOARD_COPY.planningAccessActiveTitle
+            : DASHBOARD_COPY.planningAccessInactiveTitle}
         </Typography>
         <Typography variant="caption" color="muted" className="mt-1.5 block">
           {planningAccess.active
             ? DASHBOARD_COPY.planningAccessActiveBody
             : DASHBOARD_COPY.planningAccessInactiveBody}
         </Typography>
+        <div className="mt-3 flex flex-wrap gap-2">
+          {isFounder ? <StatusChip tone="success">{participant.founder.statusLabel}</StatusChip> : null}
+          <StatusChip tone={account.tone}>{account.label}</StatusChip>
+        </div>
         {planningAccess.active ? null : (
           <GoldButton asChild className="mt-4 w-full">
             <Link to={ROUTES.ENROLLMENT}>{DASHBOARD_COPY.getFundingAccess}</Link>
@@ -265,6 +263,18 @@ function EmptyBlock({ title, body }: { title: string; body: string }) {
   );
 }
 
+type FeaturedOption = NonNullable<DashboardRecommendation["featuredOption"]>;
+
+// Mirrors the plan page: months counts every payment; the last can be smaller.
+function featuredPlanText(featured: FeaturedOption, money: (value: number | null) => string) {
+  if (featured.label === "one_time")
+    return `One-time payment: ${money(featured.totalActivationRequirement)}`;
+  const plan = `${PLAN_LABELS[featured.label]} plan: ${money(featured.scheduledPayment)} / month for ${featured.months} months`;
+  return featured.finalPayment != null && featured.finalPayment !== featured.scheduledPayment
+    ? `${plan}, last payment ${money(featured.finalPayment)}`
+    : plan;
+}
+
 function RecommendationItem({
   recommendation,
   currency,
@@ -305,8 +315,7 @@ function RecommendationItem({
           ) : null}
           {featured ? (
             <Typography variant="body-sm" className="mt-2 text-ink-heading">
-              {PLAN_LABELS[featured.label]} plan: {money(featured.scheduledPayment)} / month for{" "}
-              {featured.months} months
+              {featuredPlanText(featured, money)}
               <Typography as="span" variant="caption" color="muted">
                 {featured.reason === "selected" ? " (your choice)" : " (fits your budget)"}
               </Typography>

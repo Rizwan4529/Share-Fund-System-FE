@@ -10,6 +10,16 @@ import type {
   PricingSource,
 } from "../../types/successCenterSelections";
 
+/** Approved Success Centers page wording (Project Context §12). */
+export const SUCCESS_CENTERS_COPY = {
+  intro:
+    "Explore Success Center categories designed to support personalized education, goal planning, budget recommendations, projected timelines, and future BMIS services.",
+  accessNotice:
+    "Success Center selection becomes available after Funding Access is activated. Access plans currently include one category, three categories, or up to eight categories.",
+  emptyPrograms:
+    "Specialized programs for this Success Center will be introduced as the category is developed.",
+} as const;
+
 export function categoryNameById(
   categories: SuccessCenterCategory[],
   categoryId: string,

@@ -48,9 +48,11 @@ export default function PaymentSuccessPage() {
     skip: !paymentId,
   });
   const settled = Boolean(cached.data && cached.data.status !== "pending");
+  // A 404 won't change by asking again, so it stops polling too.
+  const missing = !cached.data && cached.isError && isNotFoundError(cached.error);
   const paymentQuery = useGetPaymentQuery(paymentId, {
     skip: !paymentId,
-    pollingInterval: settled || stopped ? 0 : POLL_INTERVAL_MS,
+    pollingInterval: settled || missing || stopped ? 0 : POLL_INTERVAL_MS,
   });
   const payment = paymentQuery.data;
 
