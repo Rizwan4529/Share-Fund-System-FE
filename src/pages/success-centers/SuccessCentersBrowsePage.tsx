@@ -13,9 +13,11 @@ import { CategoryIconBadge } from "@/components/success-centers/SuccessCenterBad
 import { Button } from "@/components/ui/button";
 import { getApiErrorMessage } from "@/lib/api/getApiErrorMessage";
 import { useListBrowseCategoriesQuery } from "@/store/api/successCenterBrowseApi";
+import { useAppSelector } from "@/store/hooks";
 import { ROUTES, successCenterCategoryPath } from "@/utils/constants";
 
 export default function SuccessCentersBrowsePage() {
+  const signedIn = useAppSelector((state) => Boolean(state.auth.token));
   const categoriesQuery = useListBrowseCategoriesQuery();
   const categories = categoriesQuery.data ?? [];
 
@@ -26,9 +28,11 @@ export default function SuccessCentersBrowsePage() {
         title="Success Centers"
         subtitle="Explore Success Center categories and the programs inside them. Browsing is always free."
         actions={
-          <GoldButton variant="ghost-outline" asChild>
-            <Link to={ROUTES.MY_SELECTIONS}>My selections</Link>
-          </GoldButton>
+          signedIn ? (
+            <GoldButton variant="ghost-outline" asChild>
+              <Link to={ROUTES.MY_SELECTIONS}>My selections</Link>
+            </GoldButton>
+          ) : null
         }
       />
 

@@ -31,6 +31,7 @@ import { Button } from "@/components/ui/button";
 import { getApiErrorMessage } from "@/lib/api/getApiErrorMessage";
 import {
   formValuesToSuccessProfileRequest,
+  missingProfileSections,
   successProfileFormSchema,
   successProfileToFormValues,
   type SuccessProfileFormValues,
@@ -62,7 +63,8 @@ type StepDef = {
 const STEPS: StepDef[] = [
   {
     title: "About you",
-    description: "Tell us who this plan is for and where your income comes from.",
+    description:
+      "Tell us who this plan is for and provide a clear picture of the participant's current monthly finances.",
     fields: ["profileType", "employmentSource"],
     sections: ["profileType", "employmentSource"],
     Component: AboutStep,
@@ -76,9 +78,9 @@ const STEPS: StepDef[] = [
     Component: FinancesStep,
   },
   {
-    title: "Discretionary rule",
+    title: "Discretionary spending rule",
     description:
-      "Choose how much of what's left after essentials you're comfortable directing toward your goals.",
+      "Choose the maximum share of your eligible monthly cash flow available for personal spending. It's a limit, not a target; the rest stays protected for your goals.",
     fields: ["discretionaryRule.label", "discretionaryRule.customPercentage"],
     sections: ["discretionaryRule"],
     Component: DiscretionaryStep,
@@ -99,8 +101,8 @@ const STEPS: StepDef[] = [
   },
   {
     title: "Review & confirm",
-    description: "Check your answers, then confirm and submit your profile.",
-    fields: ["accuracyConfirmed"],
+    description: "Check your answers, then confirm them and complete your profile.",
+    fields: ["accuracyConfirmed", "estimatesAcknowledged"],
     sections: [],
   },
 ];
@@ -194,8 +196,9 @@ function SuccessProfileWizard({
         await createProfile({ ...body, profileType: values.profileType }).unwrap();
       }
       lastSaved.current = { ...lastSaved.current, ...body };
-      // The server clears the confirmation on edits; mirror that in the form.
+      // The server clears both confirmations on edits; mirror that in the form.
       form.setValue("accuracyConfirmed", false);
+      form.setValue("estimatesAcknowledged", false);
       return true;
     } catch (error) {
       toast.error(getApiErrorMessage(error, "Could not save your progress."));
@@ -224,6 +227,11 @@ function SuccessProfileWizard({
       await moveBy(1);
       return;
     }
+    const missing = missingProfileSections(form.getValues());
+    if (missing.length) {
+      toast.error(`Finish these parts first: ${missing.join("; ")}.`);
+      return;
+    }
     try {
       await completeProfile().unwrap();
       toast.success("Success Profile submitted.");
@@ -240,7 +248,7 @@ function SuccessProfileWizard({
       <ParticipantPageHeader
         overline="BMIS · Success Profile"
         title="Success Profile"
-        subtitle="A short intake that shapes your BMIS planning. Your progress is saved at every step."
+        subtitle="Complete this short intake so BMIS can create personalized budget recommendations, planning projections, and estimated timelines based on your financial position and selected goals."
         actions={
           <>
             <StatusChip tone={isComplete ? "success" : "muted"}>
@@ -291,7 +299,7 @@ function SuccessProfileWizard({
               disabled={busy}
               onClick={() => void saveAndExit()}
             >
-              Save & exit
+              Save &amp; Exit
             </GoldButton>
             <div className="flex gap-2">
               {stepIdx > 0 ? (
@@ -307,7 +315,7 @@ function SuccessProfileWizard({
               {isLast ? (
                 <GoldButton type="submit" disabled={busy}>
                   {completeState.isLoading ? <ButtonSpinner /> : null}
-                  Submit profile
+                  Complete Success Profile
                 </GoldButton>
               ) : (
                 <GoldButton

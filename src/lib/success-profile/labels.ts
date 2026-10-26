@@ -20,28 +20,28 @@ export const DISCRETIONARY_RULES: Record<
   { label: string; percentage?: number; description: string }
 > = {
   wealth_preservation_10: {
-    label: "Wealth preservation — 10%",
+    label: "10% - Wealth Preservation",
     percentage: 10,
-    description: "Commit a small share and keep most of your flexibility.",
+    description: "Keeps most of your eligible cash flow protected for your goals and reserves.",
   },
   conservative_20: {
-    label: "Conservative — 20%",
+    label: "20% - Conservative Balance",
     percentage: 20,
-    description: "A careful pace that leaves plenty of room for surprises.",
+    description: "A careful allowance that keeps the large majority protected.",
   },
   moderate_30: {
-    label: "Moderate — 30%",
+    label: "30% - Moderate Lifestyle",
     percentage: 30,
-    description: "A balanced pace between progress and flexibility.",
+    description: "A balanced allowance for personal spending.",
   },
   flexible_40: {
-    label: "Flexible — 40%",
+    label: "40% - Flexible Lifestyle",
     percentage: 40,
-    description: "Faster progress if your budget can absorb it.",
+    description: "Only suitable when BMIS finds it sustainable for your budget.",
   },
   custom: {
     label: "Custom percentage",
-    description: "Set your own share of discretionary income.",
+    description: "Set your own maximum, between 0% and 100%.",
   },
 };
 
@@ -70,7 +70,8 @@ export const FINANCIAL_FIELDS: {
     key: "comfortableMonthlyAmount",
     label: "Comfortable monthly amount toward your goals",
     placeholder: "250",
-    description: "What you can commit each month without strain.",
+    description:
+      "Enter the monthly amount you believe you can comfortably apply toward this goal without creating financial strain.",
   },
 ];
 

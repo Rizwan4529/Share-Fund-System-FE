@@ -37,6 +37,7 @@ import {
 } from "@/lib/success-centers/labels";
 import { cn } from "@/lib/utils";
 import { useAppSelector } from "@/store/hooks";
+import { useGetMyStatusQuery } from "@/store/api/meApi";
 import { useCreateSelectionMutation } from "@/store/api/successCenterBrowseApi";
 import {
   PAYEE_TYPES,
@@ -69,6 +70,9 @@ export function ProgramActivateAction({
   className,
 }: ProgramActivateActionProps) {
   const [open, setOpen] = useState(false);
+  const signedIn = useAppSelector((state) => Boolean(state.auth.token));
+  const statusQuery = useGetMyStatusQuery(undefined, { skip: !signedIn });
+  const allowance = statusQuery.data?.selectionAllowance;
 
   if (program.status === "coming_soon") {
     return (
@@ -90,13 +94,33 @@ export function ProgramActivateAction({
           </Tooltip>
         </TooltipProvider>
         <Typography variant="caption" color="muted">
-          Not yet available — you can still explore it.
+          Not yet available. You can still explore it.
         </Typography>
       </div>
     );
   }
 
-  if (isSelected) {
+  // Public visitors can browse; activating needs an account.
+  if (!signedIn) {
+    return (
+      <div className={cn("flex flex-wrap items-center gap-2", className)}>
+        <GoldButton asChild>
+          <Link to={ROUTES.SIGNUP}>Create an account to activate</Link>
+        </GoldButton>
+        <Typography variant="caption" color="muted">
+          Browsing is free. Already registered?{" "}
+          <Link to={ROUTES.LOGIN} className="font-semibold text-info hover:underline">
+            Log in
+          </Link>
+        </Typography>
+      </div>
+    );
+  }
+
+  // Keep the dialog mounted while it's open: the selection list refreshes as
+  // soon as the program is added, and the "Program activated" step (with the
+  // link to the recommendation) must still show.
+  if (isSelected && !open) {
     return (
       <div className={cn("flex flex-wrap items-center gap-2", className)}>
         <StatusChip tone="success">Selected</StatusChip>
@@ -107,20 +131,59 @@ export function ProgramActivateAction({
     );
   }
 
+  const dialog = (
+    <ActivateProgramDialog open={open} onOpenChange={setOpen} program={program} />
+  );
+
+  if (!open && allowance?.reason === "PLANNING_ACCESS_REQUIRED") {
+    return (
+      <div className={cn("flex flex-wrap items-center gap-2", className)}>
+        <GoldButton asChild>
+          <Link to={ROUTES.ENROLLMENT}>Get Funding Access to activate</Link>
+        </GoldButton>
+        <Typography variant="caption" color="muted">
+          Activating a program needs a Funding Access plan. Browsing stays free.
+        </Typography>
+      </div>
+    );
+  }
+
+  if (!open && allowance?.reason === "SELECTION_LIMIT_REACHED") {
+    return (
+      <div className={cn("flex flex-wrap items-center gap-2", className)}>
+        <GoldButton disabled>Activate this program</GoldButton>
+        <Typography variant="caption" color="muted">
+          Your plan includes up to {allowance.limit} program
+          {allowance.limit === 1 ? "" : "s"}.{" "}
+          <Link to={ROUTES.MY_SELECTIONS} className="font-semibold text-info hover:underline">
+            Remove one
+          </Link>{" "}
+          or{" "}
+          <Link to={ROUTES.ENROLLMENT} className="font-semibold text-info hover:underline">
+            choose a larger plan
+          </Link>{" "}
+          to add another.
+        </Typography>
+      </div>
+    );
+  }
+
   return (
     <>
-      <GoldButton
-        className={className}
-        disabled={isChecking}
-        onClick={() => setOpen(true)}
-      >
-        Activate this program
-      </GoldButton>
-      <ActivateProgramDialog
-        open={open}
-        onOpenChange={setOpen}
-        program={program}
-      />
+      {isSelected ? (
+        <StatusChip tone="success" className={className}>
+          Selected
+        </StatusChip>
+      ) : (
+        <GoldButton
+          className={className}
+          disabled={isChecking || statusQuery.isLoading}
+          onClick={() => setOpen(true)}
+        >
+          Activate this program
+        </GoldButton>
+      )}
+      {dialog}
     </>
   );
 }

@@ -8,6 +8,7 @@ import {
   RoleHomeRedirect,
 } from "@/components/common/ProtectedRoute";
 import { AppShellLayout } from "@/layouts/AppShellLayout";
+import { BrowseShell } from "@/layouts/BrowseShell";
 import { AdminShellLayout } from "@/layouts/AdminShellLayout";
 import { AuthSplitLayout } from "@/layouts/AuthSplitLayout";
 import { ROUTES } from "@/utils/constants";
@@ -201,17 +202,10 @@ export const routes: RouteObject[] = [
     ],
   },
   {
-    element: (
-      <ProtectedRoute>
-        <AppShellLayout />
-      </ProtectedRoute>
-    ),
+    // Free browsing, open to visitors and participants alike.
+    element: <BrowseShell />,
     children: [
-      { path: ROUTES.DASHBOARD, element: <DashboardHomePage /> },
-      { path: ROUTES.QUESTIONNAIRE, element: <QuestionnairePage /> },
       { path: ROUTES.SUCCESS_CENTERS, element: <SuccessCentersBrowsePage /> },
-      { path: ROUTES.MY_SELECTIONS, element: <MySelectionsPage /> },
-      { path: ROUTES.ACTIVATION_PLAN, element: <ActivationPlanPage /> },
       {
         path: ROUTES.SUCCESS_CENTER_PROGRAM,
         element: <SuccessCenterProgramPage />,
@@ -220,6 +214,19 @@ export const routes: RouteObject[] = [
         path: ROUTES.SUCCESS_CENTER_DETAIL,
         element: <SuccessCenterDetailPage />,
       },
+    ],
+  },
+  {
+    element: (
+      <ProtectedRoute>
+        <AppShellLayout />
+      </ProtectedRoute>
+    ),
+    children: [
+      { path: ROUTES.DASHBOARD, element: <DashboardHomePage /> },
+      { path: ROUTES.QUESTIONNAIRE, element: <QuestionnairePage /> },
+      { path: ROUTES.MY_SELECTIONS, element: <MySelectionsPage /> },
+      { path: ROUTES.ACTIVATION_PLAN, element: <ActivationPlanPage /> },
       { path: ROUTES.ENROLLMENT, element: <EnrollmentPage /> },
       { path: ROUTES.ENROLLMENT_CHECKOUT, element: <EnrollmentCheckoutPage /> },
       { path: ROUTES.BILLING, element: <BillingPage /> },

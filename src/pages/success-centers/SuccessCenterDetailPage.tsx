@@ -20,6 +20,7 @@ import {
   isNotFoundError,
 } from "@/lib/api/getApiErrorMessage";
 import { useListCategoryProgramsQuery } from "@/store/api/successCenterBrowseApi";
+import { useAppSelector } from "@/store/hooks";
 import { ROUTES, successCenterProgramPath } from "@/utils/constants";
 
 /** Programs inside one Success Center category. */
@@ -29,6 +30,7 @@ export default function SuccessCenterDetailPage() {
     skip: !centerId,
   });
   const selected = useSelectedProgramIds();
+  const signedIn = useAppSelector((state) => Boolean(state.auth.token));
 
   if (programsQuery.isLoading) {
     return (
@@ -88,9 +90,11 @@ export default function SuccessCenterDetailPage() {
             <GoldButton variant="ghost-outline" asChild>
               <Link to={ROUTES.SUCCESS_CENTERS}>All categories</Link>
             </GoldButton>
-            <GoldButton variant="ghost-outline" asChild>
-              <Link to={ROUTES.MY_SELECTIONS}>My selections</Link>
-            </GoldButton>
+            {signedIn ? (
+              <GoldButton variant="ghost-outline" asChild>
+                <Link to={ROUTES.MY_SELECTIONS}>My selections</Link>
+              </GoldButton>
+            ) : null}
           </>
         }
       />

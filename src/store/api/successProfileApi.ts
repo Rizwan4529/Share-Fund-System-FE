@@ -43,7 +43,7 @@ export const successProfileApi = baseApi.injectEndpoints({
       query: () => ({
         url: API_PATHS.SUCCESS_PROFILE_COMPLETE,
         method: "PATCH",
-        body: { accuracyConfirmed: true },
+        body: { accuracyConfirmed: true, estimatesAcknowledged: true },
       }),
       invalidatesTags: [PROFILE_TAG],
     }),

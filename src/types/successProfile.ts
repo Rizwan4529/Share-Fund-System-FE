@@ -36,9 +36,9 @@ export const SUCCESS_PROFILE_FINANCIAL_FIELDS = [
 export type SuccessProfileFinancialField =
   (typeof SUCCESS_PROFILE_FINANCIAL_FIELDS)[number];
 
-export type SuccessProfileFinancials = Record<
-  SuccessProfileFinancialField,
-  number
+/** A missing or null figure is unanswered; 0 is a real answer. */
+export type SuccessProfileFinancials = Partial<
+  Record<SuccessProfileFinancialField, number | null>
 >;
 
 export type SuccessProfileDiscretionaryRule = {
@@ -68,6 +68,7 @@ export type SuccessProfileRecord = {
   discretionaryRule?: SuccessProfileDiscretionaryRule;
   planningAnswers?: SuccessProfilePlanningAnswers;
   accuracyConfirmed: boolean;
+  estimatesAcknowledged?: boolean;
   createdAt?: string;
   updatedAt?: string;
 };

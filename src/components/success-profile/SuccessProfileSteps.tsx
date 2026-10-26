@@ -11,7 +11,12 @@ import {
 import { Typography } from "@/components/common/Typography";
 import { InfoCallout } from "@/components/member/app";
 import { Button } from "@/components/ui/button";
-import type { SuccessProfileFormValues } from "@/lib/schemas/successProfile";
+import { formatCurrency } from "@/lib/app/greeting";
+import {
+  missingProfileSections,
+  type SuccessProfileFormValues,
+} from "@/lib/schemas/successProfile";
+import { useAppSelector } from "@/store/hooks";
 import {
   DISCRETIONARY_RULES,
   FINANCIAL_FIELDS,
@@ -80,15 +85,48 @@ export function FinancesStep({ control }: StepProps) {
   );
 }
 
+/** Eligible monthly cash flow: net income after essentials, debt and commitments. */
+function eligibleCashFlow(financials: SuccessProfileFormValues["financials"]) {
+  if (financials.netMonthlyIncome.trim() === "") return null;
+  const value = (key: keyof SuccessProfileFormValues["financials"]) =>
+    Number(financials[key] || 0);
+  return Math.max(
+    value("netMonthlyIncome") -
+      value("essentialExpenses") -
+      value("monthlyDebt") -
+      value("existingCommitments"),
+    0,
+  );
+}
+
 export function DiscretionaryStep({ control }: StepProps) {
   const label = useWatch({ control, name: "discretionaryRule.label" });
+  const customPercentage = useWatch({
+    control,
+    name: "discretionaryRule.customPercentage",
+  });
+  const financials = useWatch({ control, name: "financials" });
+  const currency = useAppSelector((state) => state.auth.user?.preferredCurrency);
+
+  const percentage =
+    label === "custom"
+      ? customPercentage.trim() === ""
+        ? null
+        : Number(customPercentage)
+      : label
+        ? (DISCRETIONARY_RULES[label].percentage ?? null)
+        : null;
+  const ruleName =
+    label === "custom" ? `a custom ${percentage}%` : label ? DISCRETIONARY_RULES[label].label : "";
+  const cashFlow = eligibleCashFlow(financials);
+  const money = (amount: number) => formatCurrency(Math.round(amount), currency ?? "USD");
 
   return (
     <div className="grid gap-4 sm:grid-cols-2">
       <Select
         control={control}
         name="discretionaryRule.label"
-        label="How much of your discretionary income can go toward your goals?"
+        label="What is the most of your eligible monthly cash flow you want available for discretionary (personal) spending?"
         placeholder="Select a rule"
         options={DISCRETIONARY_RULE_OPTIONS}
         description={label ? DISCRETIONARY_RULES[label].description : undefined}
@@ -107,6 +145,13 @@ export function DiscretionaryStep({ control }: StepProps) {
           step="any"
           inputMode="decimal"
         />
+      ) : null}
+      {label && percentage != null && Number.isFinite(percentage) ? (
+        <InfoCallout className="sm:col-span-2">
+          {cashFlow == null
+            ? `Your selected rule is ${ruleName}. Add your monthly finances to see how much this makes available.`
+            : `Your selected rule is ${ruleName}. Based on ${money(cashFlow)} of eligible monthly cash flow, BMIS may make up to ${money((cashFlow * percentage) / 100)} available for discretionary spending. The remaining ${money(cashFlow - (cashFlow * percentage) / 100)} will remain protected and assigned according to your Success Profile.`}
+        </InfoCallout>
       ) : null}
     </div>
   );
@@ -149,10 +194,11 @@ export function ReviewStep({
 
   const ruleSummary =
     rule?.label === "custom"
-      ? `Custom — ${rule.customPercentage}%`
+      ? `Custom - ${rule.customPercentage}%`
       : rule?.label
         ? DISCRETIONARY_RULES[rule.label].label
         : "";
+  const missing = missingProfileSections(values as SuccessProfileFormValues);
 
   return (
     <div className="space-y-4">
@@ -195,15 +241,25 @@ export function ReviewStep({
         ))}
       </ReviewSection>
 
-      <InfoCallout>
-        Recommendations and timelines built from this profile are estimates,
-        not guarantees.
-      </InfoCallout>
+      {missing.length ? (
+        <InfoCallout className="border-border-gold bg-bg-gold">
+          <span className="font-semibold">Finish these parts to complete your profile:</span>{" "}
+          {missing.join("; ")}. You can still Save &amp; Exit and come back later.
+        </InfoCallout>
+      ) : null}
 
       <Checkbox
         control={control}
         name="accuracyConfirmed"
         label="I confirm the information above is accurate to the best of my knowledge."
+        required
+        itemClassName="items-start rounded-lg border border-line bg-bg-card px-3.5 py-3"
+        className="leading-snug"
+      />
+      <Checkbox
+        control={control}
+        name="estimatesAcknowledged"
+        label="I understand that BMIS recommendations, budgets and timelines are estimates for planning, not guarantees of funding, amounts or timing."
         required
         itemClassName="items-start rounded-lg border border-line bg-bg-card px-3.5 py-3"
         className="leading-snug"

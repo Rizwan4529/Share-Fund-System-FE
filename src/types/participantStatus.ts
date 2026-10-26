@@ -16,6 +16,14 @@ export type ParticipantStatus = {
     foundingParticipant: boolean;
   };
   planningAccessStatus: PlanningAccessStatus;
+  /** Whether another program can be selected now; limit null = no limit. */
+  selectionAllowance: {
+    limit: number | null;
+    used: number;
+    remaining: number | null;
+    canSelect: boolean;
+    reason: "PLANNING_ACCESS_REQUIRED" | "SELECTION_LIMIT_REACHED" | null;
+  };
   successProfile: {
     profileType: string;
     status: "incomplete" | "complete";

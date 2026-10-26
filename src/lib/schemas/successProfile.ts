@@ -64,12 +64,21 @@ export const successProfileFormSchema = z.object({
   accuracyConfirmed: z
     .boolean()
     .refine(Boolean, "Please confirm your information is accurate"),
+  estimatesAcknowledged: z
+    .boolean()
+    .refine(
+      Boolean,
+      "Please acknowledge that recommendations and timelines are estimates",
+    ),
 });
 
 export type SuccessProfileFormValues = z.infer<typeof successProfileFormSchema>;
 
-const amountToInput = (value?: number) => (value ? String(value) : "");
-const inputToAmount = (value: string) => (value === "" ? 0 : Number(value));
+// "" means not answered (sent as null, which also clears an earlier answer);
+// "0" is a real $0 answer and must survive the round trip.
+const amountToInput = (value?: number | null) =>
+  value == null ? "" : String(value);
+const inputToAmount = (value: string) => (value === "" ? null : Number(value));
 
 export function successProfileToFormValues(
   profile: SuccessProfileRecord | null | undefined,
@@ -107,7 +116,36 @@ export function successProfileToFormValues(
       goalPriorities: answers?.goalPriorities ?? "",
     },
     accuracyConfirmed: profile?.accuracyConfirmed ?? false,
+    estimatesAcknowledged: profile?.estimatesAcknowledged ?? false,
   };
+}
+
+/**
+ * The parts still unanswered, mirroring the server's completion check, so
+ * the review step can say what's left before the participant submits.
+ */
+export function missingProfileSections(
+  values: SuccessProfileFormValues,
+): string[] {
+  const missing: string[] = [];
+  if (!values.profileType) missing.push("Who this plan is for");
+  const financials = SUCCESS_PROFILE_FINANCIAL_FIELDS.filter(
+    (key) => values.financials[key].trim() !== "",
+  ).length;
+  if (financials < SUCCESS_PROFILE_FINANCIAL_FIELDS.length)
+    missing.push(
+      `Monthly finances (${financials} of ${SUCCESS_PROFILE_FINANCIAL_FIELDS.length} answered)`,
+    );
+  const rule = values.discretionaryRule;
+  if (!rule.label || (rule.label === "custom" && rule.customPercentage === ""))
+    missing.push("Discretionary spending rule");
+  const answers = Object.values(values.planningAnswers).filter(
+    (answer) => answer.trim() !== "",
+  ).length;
+  const total = Object.keys(values.planningAnswers).length;
+  if (answers < total)
+    missing.push(`Planning questions (${answers} of ${total} answered)`);
+  return missing;
 }
 
 /** Maps the whole form to an API body; callers pick the sections they save. */
