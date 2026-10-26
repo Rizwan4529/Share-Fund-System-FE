@@ -3,12 +3,18 @@ import { StatusChip } from "@/components/member/app";
 import { formatPaymentAmount, formatPaymentDate } from "@/lib/payments/format";
 import {
   PAYMENT_PURPOSE_LABELS,
-  PAYMENT_STATUS_LABELS,
+  paymentStatusDisplay,
 } from "@/lib/payments/labels";
 import type { PaymentRecord } from "@/types/payments";
 
-export function PaymentStatusChip({ status }: { status: PaymentRecord["status"] }) {
-  const { label, tone } = PAYMENT_STATUS_LABELS[status];
+/** Canceled / expired / replaced / card declined, not just pending or failed. */
+export function PaymentStatusChip({
+  payment,
+}: {
+  payment: Pick<PaymentRecord, "status"> &
+    Partial<Pick<PaymentRecord, "failureReason" | "lastAttemptFailureReason">>;
+}) {
+  const { label, tone } = paymentStatusDisplay(payment);
   return <StatusChip tone={tone}>{label}</StatusChip>;
 }
 
@@ -27,6 +33,9 @@ export function PaymentFacts({
     { label: "Date", value: formatPaymentDate(payment.paymentDate ?? payment.createdAt) },
     { label: "Transaction reference", value: payment.providerTransactionRef ?? "—" },
     ...(payment.failureReason ? [{ label: "Note", value: payment.failureReason }] : []),
+    ...(payment.status === "pending" && payment.lastAttemptFailureReason
+      ? [{ label: "Last attempt", value: `Declined: ${payment.lastAttemptFailureReason}` }]
+      : []),
     ...(showRefundFields
       ? [
           { label: "Refund status", value: payment.refundStatus },

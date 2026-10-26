@@ -68,8 +68,11 @@ export type AdminParticipantRow = {
   email: string;
   status: ParticipantStanding;
   statusLabel: string;
+  planningAccessStatus?: PlanningAccessStatus;
   centersUsed: number;
-  centersTotal: number;
+  /** What they may select (same rule as the selection check); null = no limit. */
+  centersTotal: number | null;
+  /** e.g. "2 / 3" or "1 / no limit". */
   centersSelected: string;
   questionnaireComplete: boolean;
   accountStatus: ParticipantAccountStatus;
@@ -128,5 +131,17 @@ export type AdminParticipantDetail = {
   /** `null` until the participant starts their Success Profile. */
   successProfile: SuccessProfileRecord | null;
   selections: AdminParticipantSelection[];
-  centers: { used: number; total: number; label: string };
+  centers: { used: number; total: number | null; label: string };
+  /** Funding Access plans and Founder tiers the participant bought. */
+  purchases: AdminParticipantPurchase[];
+};
+
+export type AdminParticipantPurchase = {
+  _id: string;
+  purpose: "funding_access" | "founder_tier";
+  label: string | null;
+  programAllowance: number | null;
+  activationStatus: string;
+  purchasedAt?: string;
+  paymentId: string | null;
 };

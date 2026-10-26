@@ -85,7 +85,7 @@ export function PaymentHistoryList({ limit }: { limit?: number }) {
                 <Typography variant="label" className="text-ink-heading">
                   {formatPaymentAmount(payment)}
                 </Typography>
-                <PaymentStatusChip status={payment.status} />
+                <PaymentStatusChip payment={payment} />
               </div>
             </AppSurfaceCard>
           </Link>

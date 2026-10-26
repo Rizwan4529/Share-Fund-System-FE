@@ -1,4 +1,6 @@
 import { useEffect, useRef, useState } from "react";
+import { useForm } from "react-hook-form";
+import { zodResolver } from "@hookform/resolvers/zod";
 import { Link, useParams } from "react-router-dom";
 import { BookOpen, Calculator, RefreshCw } from "lucide-react";
 import { toast } from "sonner";
@@ -11,6 +13,7 @@ import {
   ProjectionNotice,
 } from "@/components/activation/ActivationPlanParts";
 import { EmptyState } from "@/components/common/EmptyState";
+import { FormCommon, Input } from "@/components/common/FormCommon";
 import { GoldButton } from "@/components/common/GoldButton";
 import { Spinner } from "@/components/common/LoadingScreen";
 import { ButtonSpinner } from "@/components/common/LoadingStates";
@@ -36,16 +39,24 @@ import { useAppSelector } from "@/store/hooks";
 import {
   useCalculateActivationMutation,
   useGetActivationPlanQuery,
+  useSelectActivationOptionMutation,
 } from "@/store/api/activationApi";
-import { useListMySelectionsQuery } from "@/store/api/successCenterBrowseApi";
-import type { ActivationPlan, PlanLabel } from "@/types/activation";
+import {
+  useListMySelectionsQuery,
+  useUpdateSelectionGoalMutation,
+} from "@/store/api/successCenterBrowseApi";
+import {
+  goalAmountFormSchema,
+  type GoalAmountFormValues,
+} from "@/lib/schemas/successCenterSelection";
+import type { ActivationPlan, PlanChoice } from "@/types/activation";
 import {
   ROUTES,
   checkoutPath,
   successCenterProgramPath,
 } from "@/utils/constants";
 
-type Choice = PlanLabel | "one_time" | null;
+type Choice = PlanChoice | null;
 
 export default function ActivationPlanPage() {
   const { selectionId = "" } = useParams();
@@ -134,9 +145,16 @@ export default function ActivationPlanPage() {
             title={blocker.title}
             description={blocker.body}
             action={
-              <GoldButton asChild>
-                <Link to={blocker.actionTo}>{blocker.actionLabel}</Link>
-              </GoldButton>
+              code === "GOAL_AMOUNT_REQUIRED" ? (
+                <AddGoalForm
+                  selectionId={selectionId}
+                  onSaved={() => void calculate(selectionId)}
+                />
+              ) : (
+                <GoldButton asChild>
+                  <Link to={blocker.actionTo}>{blocker.actionLabel}</Link>
+                </GoldButton>
+              )
             }
           />
         ) : (
@@ -204,9 +222,24 @@ function PlanView({
   recalculating: boolean;
 }) {
   const currency = useAppSelector((state) => state.auth.user?.preferredCurrency);
-  const [choice, setChoice] = useState<Choice>(null);
+  // The participant's choice is stored with the plan, so it survives reloads.
+  const [choice, setChoice] = useState<Choice>(plan.selectedOption ?? null);
+  const [saveChoice] = useSelectActivationOptionMutation();
   const { canProceed } = AFFORDABILITY_MESSAGES[plan.affordabilityStatus];
   const firstOption = plan.options[0];
+  // The full one-time payment has to come from current savings.
+  const oneTimeSelectable = canProceed && plan.oneTimeOption.affordable !== false;
+
+  const choose = async (next: PlanChoice) => {
+    const previous = choice;
+    setChoice(next);
+    try {
+      await saveChoice({ selectionId, option: next }).unwrap();
+    } catch (error) {
+      setChoice(previous);
+      toast.error(getApiErrorMessage(error, "Could not save your choice."));
+    }
+  };
 
   const onRecalculate = async () => {
     try {
@@ -271,17 +304,18 @@ function PlanView({
               currency={currency}
               selected={choice === option.label}
               selectable={canProceed && option.affordable}
-              onSelect={() => setChoice(option.label)}
+              onSelect={() => void choose(option.label)}
             />
           ))}
         </div>
         <OneTimeOptionCard
           totalActivationRequirement={plan.oneTimeOption.totalActivationRequirement}
           projection={plan.oneTimeOption.projection}
+          affordable={plan.oneTimeOption.affordable}
           currency={currency}
           selected={choice === "one_time"}
-          selectable={canProceed}
-          onSelect={() => setChoice("one_time")}
+          selectable={oneTimeSelectable}
+          onSelect={() => void choose("one_time")}
         />
       </div>
 
@@ -302,7 +336,9 @@ function PlanView({
               {choice === "one_time"
                 ? "You'll review the amount and accept the checkout acknowledgment before paying."
                 : choice
-                  ? "Installment payments are coming soon — choose the one-time option to pay now."
+                  ? oneTimeSelectable
+                    ? "Installment payments are coming soon. To pay now, choose the one-time option."
+                    : "Installment payments are coming soon. Your choice is saved, and you'll be able to start this plan when they're available."
                   : "Choose an option above to continue."}
             </Typography>
             {/* TODO(installments): paced options pay their first installment
@@ -334,5 +370,44 @@ function PlanView({
         )}
       </AppSurfaceCard>
     </div>
+  );
+}
+
+/** Adds the missing goal amount to the selection, then recalculates. */
+function AddGoalForm({ selectionId, onSaved }: { selectionId: string; onSaved: () => void }) {
+  const currency = useAppSelector((state) => state.auth.user?.preferredCurrency);
+  const [updateGoal, updateState] = useUpdateSelectionGoalMutation();
+  const form = useForm<GoalAmountFormValues>({
+    resolver: zodResolver(goalAmountFormSchema),
+    defaultValues: { goalAmount: "" },
+  });
+
+  const onSubmit = async ({ goalAmount }: GoalAmountFormValues) => {
+    try {
+      await updateGoal({ id: selectionId, goalAmount: Number(goalAmount) }).unwrap();
+      onSaved();
+    } catch (error) {
+      toast.error(getApiErrorMessage(error, "Could not save your goal amount."));
+    }
+  };
+
+  return (
+    <FormCommon form={form} onSubmit={onSubmit} className="mx-auto w-full max-w-xs space-y-3 text-left">
+      <Input
+        control={form.control}
+        name="goalAmount"
+        label={`Goal amount${currency ? ` (${currency.toUpperCase()})` : ""}`}
+        required
+        placeholder="12000"
+        type="number"
+        min={0}
+        step="any"
+        inputMode="decimal"
+      />
+      <GoldButton type="submit" className="w-full" disabled={updateState.isLoading}>
+        {updateState.isLoading ? <ButtonSpinner className="size-4" /> : null}
+        Save and calculate my plan
+      </GoldButton>
+    </FormCommon>
   );
 }

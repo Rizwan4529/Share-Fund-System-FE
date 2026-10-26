@@ -48,6 +48,18 @@ export const successCenterBrowseApi = baseApi.injectEndpoints({
       query: (id) => ({ url: API_PATHS.SELECTION_REMOVE(id), method: "PATCH" }),
       invalidatesTags: [MY_SELECTIONS_TAG, { type: "AdminParticipant", id: "LIST" }],
     }),
+    /** Add or change the goal on an unpaid selection. */
+    updateSelectionGoal: builder.mutation<
+      SuccessCenterSelection,
+      { id: string; goalAmount: number }
+    >({
+      query: ({ id, goalAmount }) => ({
+        url: API_PATHS.SELECTION_GOAL(id),
+        method: "PATCH",
+        body: { goalAmount },
+      }),
+      invalidatesTags: [MY_SELECTIONS_TAG],
+    }),
   }),
 });
 
@@ -58,4 +70,5 @@ export const {
   useListMySelectionsQuery,
   useCreateSelectionMutation,
   useRemoveSelectionMutation,
+  useUpdateSelectionGoalMutation,
 } = successCenterBrowseApi;

@@ -478,7 +478,7 @@ export function RecentPaymentsCard({
                   <Typography as="span" variant="body-sm" className="font-semibold text-ink-heading">
                     {formatCurrency(payment.amount, payment.currency)}
                   </Typography>
-                  <PaymentStatusChip status={payment.status} />
+                  <PaymentStatusChip payment={payment} />
                 </span>
               </Link>
             </li>

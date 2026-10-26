@@ -51,9 +51,6 @@ const EnrollmentCheckoutPage = lazy(
   () => import("@/pages/enrollment/EnrollmentCheckoutPage"),
 );
 const BillingPage = lazy(() => import("@/pages/billing/BillingPage"));
-const RecommendationPage = lazy(
-  () => import("@/pages/recommendation/RecommendationPage"),
-);
 const AccountPage = lazy(() => import("@/pages/account/AccountPage"));
 const LegalPage = lazy(() => import("@/pages/legal/LegalPage"));
 
@@ -233,7 +230,11 @@ export const routes: RouteObject[] = [
       { path: ROUTES.PAYMENT_DETAIL, element: <PaymentDetailPage /> },
       { path: ROUTES.PAYMENT_SUCCESS, element: <PaymentSuccessPage /> },
       { path: ROUTES.PAYMENT_CANCEL, element: <PaymentCancelPage /> },
-      { path: ROUTES.RECOMMENDATION, element: <RecommendationPage /> },
+      // Old mock projections page: plans now live per selection.
+      {
+        path: ROUTES.RECOMMENDATION,
+        element: <Navigate to={ROUTES.MY_SELECTIONS} replace />,
+      },
       { path: ROUTES.ACCOUNT, element: <Navigate to="/account/profile" replace /> },
       { path: ROUTES.ACCOUNT_SECTION, element: <AccountPage /> },
       /* PHASE2_PARKED participant deep links → dashboard */

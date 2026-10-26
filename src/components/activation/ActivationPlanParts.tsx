@@ -199,7 +199,10 @@ export function PacedOptionCard({
         <span className="text-sm font-semibold text-muted-soft"> / month</span>
       </Typography>
       <Typography variant="body-sm" className="mt-1 text-muted-soft">
-        for {option.months} months
+        for {option.months} {option.months === 1 ? "month" : "months"}
+        {option.finalPayment != null && option.finalPayment !== option.scheduledPayment
+          ? `, then a final ${formatCurrency(option.finalPayment, currency)}`
+          : ""}
       </Typography>
       <dl className="mt-4 w-full space-y-1.5 border-t border-line pt-3 text-sm">
         <OptionFact
@@ -223,6 +226,7 @@ export function PacedOptionCard({
 export function OneTimeOptionCard({
   totalActivationRequirement,
   projection,
+  affordable,
   selected,
   selectable,
   onSelect,
@@ -230,6 +234,8 @@ export function OneTimeOptionCard({
 }: {
   totalActivationRequirement: number;
   projection?: OptionProjection;
+  /** Current savings cover the full amount (absent on older plans). */
+  affordable?: boolean;
   selected: boolean;
   selectable: boolean;
   onSelect: () => void;
@@ -239,7 +245,14 @@ export function OneTimeOptionCard({
     <SelectableCard selected={selected} disabled={!selectable} onSelect={onSelect}>
       <div className="flex w-full flex-wrap items-center justify-between gap-3">
         <div>
-          <SectionLabel tone="gold">One-time</SectionLabel>
+          <div className="flex flex-wrap items-center gap-2">
+            <SectionLabel tone="gold">One-time</SectionLabel>
+            {affordable != null ? (
+              <StatusChip tone={affordable ? "success" : "muted"}>
+                {affordable ? "Covered by your savings" : "Above your current savings"}
+              </StatusChip>
+            ) : null}
+          </div>
           <Typography variant="label" className="mt-2 block text-ink-heading">
             Pay the full activation at once
           </Typography>

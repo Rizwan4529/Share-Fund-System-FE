@@ -52,6 +52,8 @@ export type EffectiveOption = ActivationOption & {
 export type EffectiveOneTimeOption = {
   totalActivationRequirement: number;
   payFullNow: boolean;
+  /** Current savings cover the full amount. */
+  affordable?: boolean;
   projection?: OptionProjection;
   adjustedFields?: string[];
 };
@@ -67,6 +69,8 @@ export type AdminRecommendationDetail = {
   approvedBy?: AdminUserRef | null;
   approvedAt?: string;
   adjustmentReason?: string;
+  /** The option the participant chose, if any. */
+  selectedOption?: "fast" | "moderate" | "longer" | "one_time";
   participant: {
     _id: string;
     name: string;

@@ -16,6 +16,25 @@ const optionalNumberString = z
     return Number.isFinite(Number(trimmed));
   }, "Must be a valid number");
 
+/** Empty is allowed (falls back to settings); otherwise `test` must pass. */
+const optionalRule = (test: (value: number) => boolean, message: string) =>
+  optionalNumberString.refine((value) => {
+    const trimmed = value?.trim() ?? "";
+    return !trimmed || test(Number(trimmed));
+  }, message);
+
+const percentRule = (allowZero: boolean) =>
+  optionalRule(
+    (value) => value <= 100 && (allowZero ? value >= 0 : value > 0),
+    allowZero ? "Enter a percentage from 0 to 100" : "Enter a percentage above 0, up to 100",
+  );
+const dayRule = optionalRule(
+  (value) => Number.isInteger(value) && value >= 0,
+  "Enter a whole number of days (0 or more)",
+);
+const asNumber = (value?: string) =>
+  value?.trim() ? Number(value) : null;
+
 export const successCenterCategoryFormSchema = z.object({
   name: z.string().min(1, "Name is required"),
   slug: z
@@ -46,16 +65,27 @@ export const successCenterProgramFormSchema = z.object({
   programType: z.enum(SUCCESS_CENTER_PROGRAM_TYPES),
   goalNature: z.enum(SUCCESS_CENTER_GOAL_NATURES),
   order: z.string().optional(),
-  activationPercentageMin: optionalNumberString,
-  activationPercentageMax: optionalNumberString,
-  defaultActivationPercentage: optionalNumberString,
-  growthPeriodDays: optionalNumberString,
-  eligibilityOffsetDays: optionalNumberString,
-  fundingStartOffsetDays: optionalNumberString,
-  fundingRangeDays: optionalNumberString,
-  roundingIncrement: optionalNumberString,
-  minGoalAmount: optionalNumberString,
-  maxGoalAmount: optionalNumberString,
+  activationPercentageMin: percentRule(true),
+  activationPercentageMax: percentRule(false),
+  defaultActivationPercentage: percentRule(false),
+  growthPeriodDays: dayRule,
+  eligibilityOffsetDays: dayRule,
+  fundingStartOffsetDays: dayRule,
+  fundingRangeDays: dayRule,
+  roundingIncrement: optionalRule((value) => value > 0, "Enter an amount above 0"),
+  minGoalAmount: optionalRule((value) => value >= 0, "Enter an amount of 0 or more"),
+  maxGoalAmount: optionalRule((value) => value > 0, "Enter an amount above 0"),
+}).superRefine((values, ctx) => {
+  const pairs = [
+    ["activationPercentageMin", "activationPercentageMax", "Min activation % can't be above the max"],
+    ["minGoalAmount", "maxGoalAmount", "Minimum goal can't be above the maximum"],
+  ] as const;
+  for (const [minField, maxField, message] of pairs) {
+    const min = asNumber(values[minField]);
+    const max = asNumber(values[maxField]);
+    if (min != null && max != null && min > max)
+      ctx.addIssue({ code: "custom", path: [minField], message });
+  }
 });
 
 export type SuccessCenterProgramFormValues = z.infer<

@@ -91,7 +91,7 @@ export function ParticipantDetailDrawer({
 }
 
 function ParticipantDetailBody({ detail }: { detail: AdminParticipantDetail }) {
-  const { participant, successProfile, selections, centers } = detail;
+  const { participant, successProfile, selections, centers, purchases = [] } = detail;
   const currency = participant.preferredCurrency || DEFAULT_CURRENCY;
   const location = [participant.stateRegion, participant.country]
     .filter(Boolean)
@@ -108,13 +108,54 @@ function ParticipantDetailBody({ detail }: { detail: AdminParticipantDetail }) {
 
       <AdminDetailSection title="Participant">
         <AdminDetailRow label="Founder status" value={participant.statusLabel} />
-        <AdminDetailRow label="Centers" value={centers.label} />
+        <AdminDetailRow
+          label="Planning access"
+          value={participant.planningAccessStatus === "active" ? "Active" : "Not active"}
+        />
+        <AdminDetailRow label="Centers (used / allowed)" value={centers.label} />
         <AdminDetailRow label="Phone" value={participant.phone} />
         <AdminDetailRow label="Location" value={location} />
         <AdminDetailRow label="Preferred currency" value={participant.preferredCurrency} />
         <AdminDetailRow label="Joined" value={formatDate(participant.createdAt)} />
         <AdminDetailRow label="Last active" value={formatDate(participant.lastActiveAt)} />
       </AdminDetailSection>
+
+      <div className="space-y-3">
+        <AdminSectionTitle as="h3">Purchases</AdminSectionTitle>
+        {purchases.length === 0 ? (
+          <EmptyState
+            icon={LayoutGrid}
+            variant="muted"
+            size="compact"
+            title="No Funding Access plan or Founder tier purchased."
+          />
+        ) : (
+          <ul className="space-y-2">
+            {purchases.map((purchase) => (
+              <li
+                key={purchase._id}
+                className="rounded-lg border border-border bg-background px-3 py-2.5"
+              >
+                <Typography variant="label" className="text-ink-heading">
+                  {purchase.purpose === "funding_access" ? "Funding Access" : "Founder tier"}
+                  {purchase.label ? `: ${purchase.label}` : ""}
+                </Typography>
+                <Typography variant="caption" color="muted" className="mt-1 block">
+                  {[
+                    purchase.programAllowance != null
+                      ? `${purchase.programAllowance} program${purchase.programAllowance === 1 ? "" : "s"}`
+                      : null,
+                    purchase.activationStatus,
+                    purchase.purchasedAt ? formatDate(purchase.purchasedAt) : null,
+                  ]
+                    .filter(Boolean)
+                    .join(" · ")}
+                </Typography>
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
 
       {successProfile ? (
         <SuccessProfileSections profile={successProfile} currency={currency} />

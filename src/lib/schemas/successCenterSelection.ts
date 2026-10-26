@@ -70,3 +70,13 @@ export function toCreateSelectionRequest(
     ...(Object.keys(payee).length ? { payee } : {}),
   };
 }
+
+/** Adding the goal to an existing selection (it can be skipped when activating). */
+export const goalAmountFormSchema = z.object({
+  goalAmount: z
+    .string()
+    .trim()
+    .refine((value) => Number.isFinite(Number(value)) && Number(value) > 0, "Enter an amount greater than 0"),
+});
+
+export type GoalAmountFormValues = z.infer<typeof goalAmountFormSchema>;

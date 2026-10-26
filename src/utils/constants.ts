@@ -51,6 +51,7 @@ export const API_PATHS = {
   SELECTIONS: "/success-centers/selections/",
   SELECTIONS_ME: "/success-centers/selections/me",
   SELECTION_REMOVE: (id: string) => `/success-centers/selections/${id}/remove`,
+  SELECTION_GOAL: (id: string) => `/success-centers/selections/${id}/goal`,
   ACTIVATION_CALCULATE: "/activation/calculate",
   PAYMENTS_FUNDING_ACCESS_PLANS: "/payments/funding-access-plans",
   PAYMENTS_QUOTE: "/payments/quote",
@@ -60,6 +61,8 @@ export const API_PATHS = {
   PAYMENT_CANCEL: (id: string) => `/payments/${id}/cancel`,
   ACTIVATION_FOR_SELECTION: (selectionId: string) =>
     `/activation/selection/${selectionId}`,
+  ACTIVATION_SELECT_OPTION: (selectionId: string) =>
+    `/activation/selection/${selectionId}/option`,
   ADMIN_PARTICIPANTS: "/admin/participants/",
   ADMIN_PARTICIPANT_BY_ID: (userId: string) => `/admin/participants/${userId}`,
   ADMIN_PARTICIPANT_STATUS: (userId: string) => `/admin/participants/${userId}/status`,
@@ -72,6 +75,7 @@ export const API_PATHS = {
   ADMIN_ENROLLMENTS: "/admin/enrollments",
   ADMIN_PAYMENTS: "/admin/payments",
   ADMIN_PAYMENT_BY_ID: (id: string) => `/admin/payments/${id}`,
+  ADMIN_PAYMENT_RESEND_RECEIPT: (id: string) => `/admin/payments/${id}/resend-receipt`,
   ADMIN_REVENUE_SUMMARY: "/admin/revenue/summary",
   ADMIN_OVERVIEW: "/admin/overview",
   ADMIN_EXPORT: (dataset: string) => `/admin/export/${dataset}`,
@@ -247,7 +251,6 @@ export function getPageTitle(pathname: string): string {
   if (pathname.startsWith("/success-centers")) return "Success Centers";
   if (pathname.startsWith("/enrollment")) return "Funding Access";
   if (pathname.startsWith("/billing")) return "Billing";
-  if (pathname.startsWith("/recommendation")) return "Projections";
   if (pathname.startsWith("/account")) return "Account";
   if (pathname.startsWith("/legal")) return "Legal";
   if (pathname.startsWith("/verify")) return "Verify email";

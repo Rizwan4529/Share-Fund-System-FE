@@ -63,8 +63,8 @@ export const AFFORDABILITY_MESSAGES: Record<
     canProceed: true,
   },
   eligible_with_adjustment: {
-    title: "You're eligible on a longer timeline",
-    body: "The fastest plan is above your comfortable monthly amount, but a slower pace fits. Plans that fit your budget are marked below.",
+    title: "You're eligible with an adjustment",
+    body: "Not every option fits your budget, but at least one does. The options that fit are marked below.",
     tone: "info",
     canProceed: true,
   },
@@ -95,7 +95,19 @@ export const ACTIVATION_BLOCKERS: Record<
 > = {
   GOAL_AMOUNT_REQUIRED: {
     title: "Add your goal amount",
-    body: "We need a goal amount for this program to work out your plan. Remove it from My selections, then activate the program again and enter your goal amount.",
+    body: "We need the total amount for this goal to work out your plan. Enter it below and we'll calculate your plan right away.",
+    actionLabel: "Go to My selections",
+    actionTo: ROUTES.MY_SELECTIONS,
+  },
+  PROFILE_INCOMPLETE: {
+    title: "Finish your Success Profile",
+    body: "Your plan uses every figure in your Success Profile, so it needs to be complete and confirmed first.",
+    actionLabel: "Complete Success Profile",
+    actionTo: ROUTES.QUESTIONNAIRE,
+  },
+  RULES_INVALID: {
+    title: "This program isn't ready yet",
+    body: "This program's activation rules are still being set up, so a plan can't be calculated right now. Please check back soon.",
     actionLabel: "Go to My selections",
     actionTo: ROUTES.MY_SELECTIONS,
   },

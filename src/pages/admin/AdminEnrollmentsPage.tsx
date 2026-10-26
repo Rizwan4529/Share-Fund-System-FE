@@ -352,7 +352,22 @@ function PaymentsTable() {
         id: "status",
         accessorFn: (row) => row.status,
         header: ({ column }) => <DataTableColumnHeaderCommon column={column} title="Status" />,
-        cell: ({ row }) => <AdminStatusPill status={row.original.status} />,
+        cell: ({ row }) => {
+          // Why it didn't complete (canceled / expired / replaced / declined).
+          const note =
+            row.original.failureReason ??
+            (row.original.status === "pending" ? row.original.lastAttemptFailureReason : undefined);
+          return (
+            <div className="space-y-0.5">
+              <AdminStatusPill status={row.original.status} />
+              {note ? (
+                <span className="block max-w-[180px] truncate text-[11px] text-muted-soft" title={note}>
+                  {note}
+                </span>
+              ) : null}
+            </div>
+          );
+        },
         enableSorting: true,
       },
       {

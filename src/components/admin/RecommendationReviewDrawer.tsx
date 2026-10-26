@@ -102,6 +102,7 @@ export function RecommendationReviewDrawer({
 function ReviewBody({ detail }: { detail: AdminRecommendationDetail }) {
   const [mode, setMode] = useState<"view" | "adjust">("view");
   const [confirmReset, setConfirmReset] = useState(false);
+  const [confirmApprove, setConfirmApprove] = useState(false);
   const [approve, approveState] = useApproveRecommendationMutation();
   const [reset, resetState] = useResetRecommendationMutation();
   const currency = detail.participant?.preferredCurrency || DEFAULT_CURRENCY;
@@ -110,6 +111,7 @@ function ReviewBody({ detail }: { detail: AdminRecommendationDetail }) {
   const onApprove = async () => {
     try {
       await approve(detail._id).unwrap();
+      setConfirmApprove(false);
       toast.success(
         detail.adminAdjusted
           ? "Recommendation approved with your adjustments."
@@ -164,7 +166,7 @@ function ReviewBody({ detail }: { detail: AdminRecommendationDetail }) {
               type="button"
               size="sm"
               disabled={approved || approveState.isLoading}
-              onClick={() => void onApprove()}
+              onClick={() => setConfirmApprove(true)}
             >
               {approveState.isLoading ? <ButtonSpinner /> : <Check />}
               {approved ? "Approved" : "Approve"}
@@ -179,6 +181,21 @@ function ReviewBody({ detail }: { detail: AdminRecommendationDetail }) {
         <ReviewDetails detail={detail} currency={currency} />
       )}
 
+      <DialogCommon
+        open={confirmApprove}
+        onOpenChange={(next) => {
+          if (!next && !approveState.isLoading) setConfirmApprove(false);
+        }}
+        title="Approve this recommendation?"
+        description={
+          detail.adminAdjusted
+            ? "The participant's plan is approved with your adjustments. This is recorded in the audit log."
+            : "The participant's plan is approved as calculated. This is recorded in the audit log."
+        }
+        confirmLabel="Approve"
+        confirmLoading={approveState.isLoading}
+        onConfirm={() => void onApprove()}
+      />
       <DialogCommon
         open={confirmReset}
         onOpenChange={(next) => {
@@ -210,6 +227,16 @@ function ReviewDetails({
     <div className="space-y-6">
       <AdminDetailSection title="Program">
         <AdminDetailRow label="Program" value={selection?.programId?.name} />
+        <AdminDetailRow
+          label="Participant's choice"
+          value={
+            detail.selectedOption
+              ? detail.selectedOption === "one_time"
+                ? "One-time"
+                : detail.selectedOption.replace(/^./, (char) => char.toUpperCase())
+              : "Not chosen yet"
+          }
+        />
         <AdminDetailRow label="Category" value={selection?.categoryId?.name} />
         <AdminDetailRow
           label="Goal amount"
@@ -357,6 +384,9 @@ function OptionReviewCard({
             value={effective.months != null ? String(effective.months) : undefined}
             original={adjusted("months") ? String(computed?.months ?? "—") : undefined}
           />
+          {effective.finalPayment != null && effective.finalPayment !== effective.scheduledPayment ? (
+            <FigureRow label="Final payment" value={money(effective.finalPayment)} />
+          ) : null}
           <FigureRow
             label="Growth period"
             value={effective.growthPeriodDays != null ? `${effective.growthPeriodDays} days` : undefined}

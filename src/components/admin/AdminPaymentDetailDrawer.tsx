@@ -1,4 +1,5 @@
-import { Receipt } from "lucide-react";
+import { Receipt, Send } from "lucide-react";
+import { toast } from "sonner";
 
 import {
   AdminDetailRow,
@@ -12,7 +13,11 @@ import { Button } from "@/components/ui/button";
 import { getApiErrorMessage } from "@/lib/api/getApiErrorMessage";
 import { formatPaymentAmount, formatPaymentDate } from "@/lib/payments/format";
 import { PAYMENT_PURPOSE_LABELS } from "@/lib/payments/labels";
-import { useGetAdminPaymentQuery } from "@/store/api/adminReportsApi";
+import { ButtonSpinner } from "@/components/common/LoadingStates";
+import {
+  useGetAdminPaymentQuery,
+  useResendPaymentReceiptMutation,
+} from "@/store/api/adminReportsApi";
 import type { AdminPaymentRow } from "@/types/adminReports";
 
 /** Read-only admin view of one payment. */
@@ -30,6 +35,17 @@ export function AdminPaymentDetailDrawer({
     skip: !open || !payment,
   });
   const detail = query.currentData;
+  const [resend, resendState] = useResendPaymentReceiptMutation();
+
+  const onResend = async () => {
+    if (!detail) return;
+    try {
+      await resend(detail._id).unwrap();
+      toast.success("Receipt sent to the participant.");
+    } catch (error) {
+      toast.error(getApiErrorMessage(error, "Could not send the receipt."));
+    }
+  };
 
   return (
     <DrawerCommon
@@ -39,9 +55,22 @@ export function AdminPaymentDetailDrawer({
       description={payment?.participant.email}
       className="md:max-w-xl"
       footer={
-        <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
-          Close
-        </Button>
+        <div className="flex flex-wrap justify-end gap-2">
+          {detail?.status === "completed" ? (
+            <Button
+              type="button"
+              variant="outline"
+              disabled={resendState.isLoading}
+              onClick={() => void onResend()}
+            >
+              {resendState.isLoading ? <ButtonSpinner className="size-4" /> : <Send />}
+              {detail.receiptRef ? "Resend receipt" : "Send receipt"}
+            </Button>
+          ) : null}
+          <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
+            Close
+          </Button>
+        </div>
       }
     >
       {query.isError ? (
@@ -70,9 +99,21 @@ export function AdminPaymentDetailDrawer({
             <AdminDetailRow label="Created" value={formatPaymentDate(detail.createdAt)} />
             <AdminDetailRow label="Paid" value={formatPaymentDate(detail.paymentDate)} />
             <AdminDetailRow label="Transaction reference" value={detail.providerTransactionRef} />
-            <AdminDetailRow label="Receipt reference" value={detail.receiptRef} />
+            <AdminDetailRow
+              label="Receipt reference"
+              value={
+                detail.receiptRef ??
+                (detail.status === "completed" ? "Not sent yet (will retry)" : undefined)
+              }
+            />
             <AdminDetailRow label="Stripe session" value={detail.checkoutSessionId} />
             <AdminDetailRow label="Failure reason" value={detail.failureReason} />
+            {detail.status === "pending" && detail.lastAttemptFailureReason ? (
+              <AdminDetailRow
+                label="Last attempt declined"
+                value={`${detail.lastAttemptFailureReason} (${formatPaymentDate(detail.lastAttemptFailedAt)})`}
+              />
+            ) : null}
           </AdminDetailSection>
           <AdminDetailSection title="Participant">
             <AdminDetailRow

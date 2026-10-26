@@ -59,6 +59,7 @@ export type AdminPaymentRow = {
   refundStatus: string;
   disputeStatus: string;
   failureReason?: string;
+  lastAttemptFailureReason?: string;
 };
 
 export type ListAdminPaymentsParams = {
@@ -77,6 +78,9 @@ export type AdminPaymentDetail = Omit<AdminPaymentRow, "participant"> & {
   userId: { _id: string; firstName: string; lastName: string; email: string; phone?: string } | null;
   checkoutSessionId?: string;
   receiptRef?: string;
+  receiptAttemptedAt?: string;
+  lastAttemptFailureReason?: string;
+  lastAttemptFailedAt?: string;
   legalAcceptanceId?: {
     documentType: string;
     documentVersion: number;

@@ -14,6 +14,7 @@ import {
 } from "@/components/member/app";
 import { PaymentFacts } from "@/components/payments/PaymentParts";
 import { Button } from "@/components/ui/button";
+import { isNotFoundError } from "@/lib/api/getApiErrorMessage";
 import { PAYMENT_ACTIVATED } from "@/lib/payments/labels";
 import { paymentsApi, useGetPaymentQuery } from "@/store/api/paymentsApi";
 import { ROUTES, checkoutPath, paymentDetailPath } from "@/utils/constants";
@@ -57,7 +58,10 @@ export default function PaymentSuccessPage() {
     <ParticipantPageHeader overline="Payment" title="Payment status" />
   );
 
-  if (!paymentId || (paymentQuery.isError && !payment)) {
+  // Only a real 404 means "no such payment"; any other error (network,
+  // server) is temporary — keep polling and say so.
+  const notFound = paymentQuery.isError && isNotFoundError(paymentQuery.error);
+  if (!paymentId || (notFound && !payment)) {
     return (
       <AppPageContainer>
         {header}
@@ -134,14 +138,41 @@ export default function PaymentSuccessPage() {
     );
   }
 
+  if (paymentQuery.isError && !payment && !stopped) {
+    return (
+      <AppPageContainer>
+        {header}
+        <EmptyState
+          icon={Clock}
+          title="We couldn't check your payment status right now"
+          description="This is usually a brief connection problem. We'll keep checking automatically, and your payment history always shows the latest status."
+          action={
+            <div className="flex flex-wrap justify-center gap-2">
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => void paymentQuery.refetch()}
+              >
+                Check again
+              </Button>
+              <GoldButton asChild>
+                <Link to={ROUTES.BILLING}>Payment history</Link>
+              </GoldButton>
+            </div>
+          }
+        />
+      </AppPageContainer>
+    );
+  }
+
   if (stopped) {
     return (
       <AppPageContainer>
         {header}
         <EmptyState
           icon={Clock}
-          title="Still confirming your payment"
-          description="Our payment provider hasn't confirmed it yet. We'll email your receipt as soon as it's confirmed — check your payment history shortly."
+          title="Still waiting for confirmation"
+          description="We haven't received a payment confirmation for this checkout yet. If you completed payment, we'll email your receipt as soon as it's confirmed. Your payment history shows the latest status."
           action={
             <div className="flex flex-wrap justify-center gap-2">
               <Button

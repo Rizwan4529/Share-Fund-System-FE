@@ -30,6 +30,9 @@ export type PaymentRecord = {
   paymentDate?: string;
   receiptRef?: string;
   failureReason?: string;
+  /** Latest declined card attempt while the checkout is still open. */
+  lastAttemptFailureReason?: string;
+  lastAttemptFailedAt?: string;
   purchaseId?: string;
   legalAcceptanceId?: string;
   /* Refund / dispute — present but inactive until the refunds milestone. */

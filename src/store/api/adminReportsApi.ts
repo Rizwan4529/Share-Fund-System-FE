@@ -58,6 +58,15 @@ export const adminReportsApi = baseApi.injectEndpoints({
     }),
     getAdminPayment: builder.query<AdminPaymentDetail, string>({
       query: (id) => API_PATHS.ADMIN_PAYMENT_BY_ID(id),
+      providesTags: (_result, _error, id) => [{ type: "Payment", id }],
+    }),
+    /** Sends a completed payment's receipt again (audited). */
+    resendPaymentReceipt: builder.mutation<{ receiptRef?: string }, string>({
+      query: (id) => ({ url: API_PATHS.ADMIN_PAYMENT_RESEND_RECEIPT(id), method: "POST" }),
+      invalidatesTags: (_result, _error, id) => [
+        { type: "Payment", id },
+        { type: "AuditLog", id: "LIST" },
+      ],
     }),
     getRevenueSummary: builder.query<RevenueSummary, RevenueSummaryParams>({
       query: (params) => withQuery(API_PATHS.ADMIN_REVENUE_SUMMARY, params),
@@ -94,6 +103,7 @@ export const {
   useListAdminEnrollmentsQuery,
   useListAdminPaymentsQuery,
   useGetAdminPaymentQuery,
+  useResendPaymentReceiptMutation,
   useGetRevenueSummaryQuery,
   useExportAdminDataMutation,
 } = adminReportsApi;

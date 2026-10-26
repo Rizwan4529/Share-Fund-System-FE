@@ -36,6 +36,8 @@ export const AUDIT_LOG_ACTIONS = [
   "updated_participant_status",
   "updated_participant_access",
   "failed_payment",
+  "failed_payment_attempt",
+  "resent_payment_receipt",
   "exported_data",
   "created_admin",
 ] as const;

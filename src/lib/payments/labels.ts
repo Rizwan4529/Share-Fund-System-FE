@@ -15,6 +15,28 @@ export const PAYMENT_STATUS_LABELS: Record<
   failed: { label: "Failed", tone: "gold" },
 };
 
+// Why a payment didn't complete (backend failureReason) → a clearer status.
+const FAILED_REASON_LABELS: Record<string, string> = {
+  "Checkout canceled": "Canceled",
+  "Checkout session expired": "Expired",
+  "Superseded by a newer checkout": "Replaced",
+};
+
+/** Status label for one payment, using its failure / decline details. */
+export const paymentStatusDisplay = (payment: {
+  status: PaymentRecordStatus;
+  failureReason?: string;
+  lastAttemptFailureReason?: string;
+}): { label: string; tone: StatusChipTone } => {
+  if (payment.status === "failed" && payment.failureReason) {
+    const label = FAILED_REASON_LABELS[payment.failureReason];
+    if (label) return { label, tone: "muted" };
+  }
+  if (payment.status === "pending" && payment.lastAttemptFailureReason)
+    return { label: "Card declined", tone: "gold" };
+  return PAYMENT_STATUS_LABELS[payment.status];
+};
+
 export const PAYMENT_PURPOSE_LABELS: Record<PaymentPurpose, string> = {
   funding_access: "Funding Access plan",
   founder_tier: "Founder tier",

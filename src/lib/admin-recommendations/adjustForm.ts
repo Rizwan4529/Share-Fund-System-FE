@@ -19,6 +19,8 @@ type EffectiveOptionLike = {
   totalActivationRequirement: number;
   scheduledPayment?: number;
   months?: number;
+  /** Last, possibly smaller, payment (paced plans). */
+  finalPayment?: number;
   growthPeriodDays?: number | null;
   projection?: OptionProjection;
   adjustedFields?: string[];

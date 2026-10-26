@@ -2,6 +2,7 @@ import { baseApi } from "@/store/api/baseApi";
 import type {
   ActivationPlan,
   CalculateActivationResponse,
+  PlanChoice,
 } from "@/types/activation";
 import { API_PATHS } from "@/utils/constants";
 
@@ -36,8 +37,27 @@ export const activationApi = baseApi.injectEndpoints({
         }
       },
     }),
+    /** Stores the option the participant chose; returns the updated plan. */
+    selectActivationOption: builder.mutation<
+      ActivationPlan,
+      { selectionId: string; option: PlanChoice }
+    >({
+      query: ({ selectionId, option }) => ({
+        url: API_PATHS.ACTIVATION_SELECT_OPTION(selectionId),
+        method: "PATCH",
+        body: { option },
+      }),
+      async onQueryStarted({ selectionId }, { dispatch, queryFulfilled }) {
+        const { data } = await queryFulfilled.catch(() => ({ data: null }));
+        if (data)
+          dispatch(activationApi.util.upsertQueryData("getActivationPlan", selectionId, data));
+      },
+    }),
   }),
 });
 
-export const { useGetActivationPlanQuery, useCalculateActivationMutation } =
-  activationApi;
+export const {
+  useGetActivationPlanQuery,
+  useCalculateActivationMutation,
+  useSelectActivationOptionMutation,
+} = activationApi;

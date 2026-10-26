@@ -140,12 +140,24 @@ export default function AdminParticipantsPage() {
       {
         id: "status",
         accessorFn: (r) => r.statusLabel,
-        header: ({ column }) => <DataTableColumnHeaderCommon column={column} title="Status" />,
+        header: ({ column }) => (
+          <DataTableColumnHeaderCommon column={column} title="Founder status" />
+        ),
         enableSorting: true,
       },
       {
+        // Funding Access (or a Founder plan, or an admin grant) turns this on.
+        id: "planningAccess",
+        accessorFn: (r) => (r.planningAccessStatus === "active" ? "Active" : "Not active"),
+        header: ({ column }) => (
+          <DataTableColumnHeaderCommon column={column} title="Planning access" />
+        ),
+        enableSorting: false,
+      },
+      {
+        // Used / allowed, from the same rule the selection check enforces.
         id: "centers",
-        accessorFn: (r) => `${r.centersUsed}/${r.centersTotal}`,
+        accessorFn: (r) => r.centersSelected,
         header: ({ column }) => <DataTableColumnHeaderCommon column={column} title="Centers" />,
         enableSorting: false,
       },

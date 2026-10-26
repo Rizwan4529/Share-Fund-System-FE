@@ -72,7 +72,7 @@ export default function PaymentDetailPage() {
         actions={back}
       />
       <AppSurfaceCard className="max-w-2xl space-y-4">
-        <PaymentStatusChip status={payment.status} />
+        <PaymentStatusChip payment={payment} />
         <PaymentFacts payment={payment} showRefundFields />
         {payment.status === "pending" ? (
           <InfoCallout>

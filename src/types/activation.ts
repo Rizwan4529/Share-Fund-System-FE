@@ -1,5 +1,8 @@
 export type PlanLabel = "fast" | "moderate" | "longer";
 
+/** A paced plan or the full one-time payment. */
+export type PlanChoice = PlanLabel | "one_time";
+
 export type AffordabilityStatus =
   | "eligible"
   | "eligible_with_adjustment"
@@ -12,7 +15,9 @@ export type ActivationErrorCode =
   | "SELECTION_REMOVED"
   | "PROFILE_REQUIRED"
   | "INCOME_REQUIRED"
-  | "GOAL_AMOUNT_REQUIRED";
+  | "GOAL_AMOUNT_REQUIRED"
+  | "PROFILE_INCOMPLETE"
+  | "RULES_INVALID";
 
 /** Projections are estimates; "not_configured" = a projection rule is missing. */
 export type ProjectionStatus = "projected" | "not_configured";
@@ -51,8 +56,13 @@ export type PlanProjection = {
 export type ActivationOption = {
   _id?: string;
   label: PlanLabel;
+  /** Number of monthly payments (may be fewer than the plan term). */
   months: number;
   scheduledPayment: number;
+  /** Last payment, smaller when the requirement is reached early. Absent on older plans. */
+  finalPayment?: number;
+  /** The configured plan length this option was built from. */
+  planTermMonths?: number;
   totalActivationRequirement: number;
   activationPercentage: number;
   growthPeriodDays: number | null;
@@ -71,13 +81,15 @@ export type ActivationPlan = {
   oneTimeOption: {
     totalActivationRequirement: number;
     payFullNow: boolean;
+    /** Current savings cover the full amount. */
+    affordable?: boolean;
     projection?: OptionProjection;
   };
   /** Absent on plans calculated before projections existed. */
   projection?: PlanProjection;
   affordabilityStatus: AffordabilityStatus;
   suggestedAlternatives: string[];
-  selectedOption?: PlanLabel;
+  selectedOption?: PlanChoice;
   createdAt: string;
   updatedAt: string;
 };
