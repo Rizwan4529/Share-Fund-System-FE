@@ -2,15 +2,17 @@ import { useEffect, useRef, useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Link, useParams } from "react-router-dom";
-import { BookOpen, Calculator, RefreshCw } from "lucide-react";
+import { BookOpen, Calculator } from "lucide-react";
 import { toast } from "sonner";
 
 import {
-  ActivationSummary,
-  AffordabilityNotice,
-  OneTimeOptionCard,
-  PacedOptionCard,
+  PaidActivationSummary,
+  PaymentOptionList,
+  PlanFooter,
+  PlanHero,
+  PlanTimeline,
   ProjectionNotice,
+  StepHeading,
 } from "@/components/activation/ActivationPlanParts";
 import { EmptyState } from "@/components/common/EmptyState";
 import { FormCommon, Input } from "@/components/common/FormCommon";
@@ -22,13 +24,13 @@ import {
   AppPageContainer,
   AppSurfaceCard,
   ParticipantPageHeader,
-  SectionLabel,
 } from "@/components/member/app";
 import { Button } from "@/components/ui/button";
 import {
   ACTIVATION_BLOCKERS,
   AFFORDABILITY_MESSAGES,
   isActivationErrorCode,
+  optionTitle,
 } from "@/lib/activation/labels";
 import {
   getApiErrorCode,
@@ -50,9 +52,11 @@ import {
   type GoalAmountFormValues,
 } from "@/lib/schemas/successCenterSelection";
 import type { ActivationPlan, PlanChoice } from "@/types/activation";
+import type { SuccessCenterSelection } from "@/types/successCenterSelections";
 import {
   ROUTES,
   checkoutPath,
+  paymentDetailPath,
   successCenterProgramPath,
 } from "@/utils/constants";
 
@@ -119,13 +123,21 @@ export default function ActivationPlanPage() {
     );
   }
 
+  if (plan && selection?.activationStatus === "paid") {
+    return (
+      <AppPageContainer>
+        {header}
+        <PaidPlanView plan={plan} selection={selection} />
+      </AppPageContainer>
+    );
+  }
+
   if (plan) {
     return (
       <AppPageContainer>
         {header}
         <PlanView
           plan={plan}
-          activationPaid={selection?.activationStatus === "paid"}
           selectionId={selectionId}
           recalculate={calculate}
           recalculating={calcState.isLoading}
@@ -215,15 +227,73 @@ export default function ActivationPlanPage() {
   );
 }
 
+/**
+ * After payment there's nothing left to choose: what was paid, then the
+ * estimated dates that follow. No option list or Recalculate.
+ */
+function PaidPlanView({
+  plan,
+  selection,
+}: {
+  plan: ActivationPlan;
+  selection: SuccessCenterSelection;
+}) {
+  const currency = useAppSelector((state) => state.auth.user?.preferredCurrency);
+  const firstOption = plan.options[0];
+  // Checkout charges the one-time amount today; a monthly choice would be
+  // the paid option once installments exist.
+  const monthlyChoice = plan.options.find((option) => option.label === plan.selectedOption);
+  const paid = monthlyChoice
+    ? {
+        amount: monthlyChoice.totalActivationRequirement,
+        label: `Paid monthly: ${optionTitle(monthlyChoice, 0, currency)}`,
+        projection: monthlyChoice.projection,
+      }
+    : {
+        amount: plan.oneTimeOption.totalActivationRequirement,
+        label: "Paid all at once",
+        projection: plan.oneTimeOption.projection,
+      };
+
+  return (
+    <div className="space-y-6">
+      <PaidActivationSummary
+        amount={paid.amount}
+        optionLabel={paid.label}
+        paidAt={selection.activationPaidAt}
+        activationPercentage={firstOption?.activationPercentage}
+        goalAmount={firstOption?.totalGoal}
+        receiptTo={
+          selection.activationPaymentId
+            ? paymentDetailPath(selection.activationPaymentId)
+            : ROUTES.BILLING
+        }
+        currency={currency}
+      />
+      <section className="space-y-3">
+        <StepHeading
+          title="What happens next"
+          hint="Estimated dates, counted from your payment."
+        />
+        <PlanTimeline
+          projection={paid.projection}
+          monthly={Boolean(monthlyChoice)}
+          paidAt={selection.activationPaidAt}
+        />
+      </section>
+      <ProjectionNotice projection={plan.projection} />
+      <PlanFooter updatedAt={plan.updatedAt} projection={plan.projection} />
+    </div>
+  );
+}
+
 function PlanView({
   plan,
-  activationPaid,
   selectionId,
   recalculate,
   recalculating,
 }: {
   plan: ActivationPlan;
-  activationPaid: boolean;
   selectionId: string;
   recalculate: ReturnType<typeof useCalculateActivationMutation>[0];
   recalculating: boolean;
@@ -236,6 +306,11 @@ function PlanView({
   const firstOption = plan.options[0];
   // The full one-time payment has to come from current savings.
   const oneTimeSelectable = canProceed && plan.oneTimeOption.affordable !== false;
+  const chosenMonthly = plan.options.find((option) => option.label === choice) ?? null;
+  // The timeline follows the choice; before one is made it shows paying at once.
+  const timelineProjection = chosenMonthly
+    ? chosenMonthly.projection
+    : plan.oneTimeOption.projection;
 
   const choose = async (next: PlanChoice) => {
     const previous = choice;
@@ -255,7 +330,7 @@ function PlanView({
       setChoice(null);
       toast.success(
         result.activationRequired
-          ? "Your recommendation has been recalculated."
+          ? "Your plan has been recalculated."
           : "This program no longer needs activation.",
       );
     } catch (error) {
@@ -269,113 +344,111 @@ function PlanView({
   };
 
   return (
-    <div className="space-y-5">
-      <ProjectionNotice projection={plan.projection} />
+    <div className="space-y-6">
+      <PlanHero
+        amount={plan.oneTimeOption.totalActivationRequirement}
+        activationPercentage={firstOption?.activationPercentage}
+        goalAmount={firstOption?.totalGoal}
+        status={plan.affordabilityStatus}
+        suggestions={plan.suggestedAlternatives}
+        currency={currency}
+      />
 
-      <div className="grid gap-4 lg:grid-cols-[1fr_1.4fr]">
-        <ActivationSummary
-          totalActivationRequirement={plan.oneTimeOption.totalActivationRequirement}
-          activationPercentage={firstOption?.activationPercentage}
-          goalAmount={firstOption?.totalGoal}
-          calculatedAt={plan.updatedAt}
+      <section className="space-y-3">
+        <StepHeading
+          step={1}
+          title={canProceed ? "Choose how to pay" : "Your payment options"}
+          hint={
+            canProceed
+              ? "Pick one. Options that don't fit your budget can't be chosen."
+              : "None of these fit your budget yet. The suggestions above can change that."
+          }
+        />
+        <PaymentOptionList
+          options={plan.options}
+          oneTimeAmount={plan.oneTimeOption.totalActivationRequirement}
+          oneTimeAffordable={plan.oneTimeOption.affordable}
+          choice={choice}
+          canProceed={canProceed}
+          oneTimeSelectable={oneTimeSelectable}
+          onSelect={(next) => void choose(next)}
           currency={currency}
         />
-        <AffordabilityNotice
-          status={plan.affordabilityStatus}
-          suggestedAlternatives={plan.suggestedAlternatives}
-        />
-      </div>
+        {canProceed && plan.options.length > 0 ? (
+          <Typography variant="caption" color="muted" className="block px-1">
+            Monthly payments aren't available yet. You can still pick one and
+            start it when they are.
+          </Typography>
+        ) : null}
+      </section>
 
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <SectionLabel tone="info">
-          {canProceed ? "Choose your activation option" : "Your activation options"}
-        </SectionLabel>
-        <Button
-          type="button"
-          variant="outline"
-          size="sm"
-          disabled={recalculating}
-          onClick={() => void onRecalculate()}
-        >
-          {recalculating ? <ButtonSpinner className="size-4" /> : <RefreshCw />}
-          Recalculate
-        </Button>
-      </div>
+      {canProceed ? (
+        <section className="space-y-3">
+          <StepHeading
+            step={2}
+            title="What happens after you pay"
+            hint={
+              chosenMonthly
+                ? `Estimated dates for ${optionTitle(chosenMonthly, 0, currency)}.`
+                : "Estimated dates if you pay all at once."
+            }
+          />
+          <PlanTimeline projection={timelineProjection} monthly={Boolean(chosenMonthly)} />
+        </section>
+      ) : null}
 
-      <div role="radiogroup" aria-label="Activation options" className="space-y-4">
-        <div className="grid gap-4 md:grid-cols-3">
-          {plan.options.map((option) => (
-            <PacedOptionCard
-              key={option.label}
-              option={option}
-              currency={currency}
-              selected={choice === option.label}
-              selectable={canProceed && option.affordable}
-              onSelect={() => void choose(option.label)}
-            />
-          ))}
-        </div>
-        <OneTimeOptionCard
-          totalActivationRequirement={plan.oneTimeOption.totalActivationRequirement}
-          projection={plan.oneTimeOption.projection}
-          affordable={plan.oneTimeOption.affordable}
-          currency={currency}
-          selected={choice === "one_time"}
-          selectable={oneTimeSelectable}
-          onSelect={() => void choose("one_time")}
-        />
-      </div>
-
-      <AppSurfaceCard padding="md">
-        {activationPaid ? (
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <Typography variant="body-sm" className="text-muted-soft">
-              Your activation for this program is paid. See the receipt in your
-              payment history.
-            </Typography>
-            <GoldButton variant="ghost-outline" asChild>
-              <Link to={ROUTES.BILLING}>Payment history</Link>
-            </GoldButton>
-          </div>
-        ) : canProceed ? (
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <Typography variant="body-sm" className="text-muted-soft">
-              {choice === "one_time"
-                ? "You'll review the amount and accept the checkout acknowledgment before paying."
-                : choice
-                  ? oneTimeSelectable
-                    ? "Installment payments are coming soon. To pay now, choose the one-time option."
-                    : "Installment payments are coming soon. Your choice is saved, and you'll be able to start this plan when they're available."
-                  : "Choose an option above to continue."}
-            </Typography>
-            {/* TODO(installments): paced options pay their first installment
-                once installment scheduling exists; one-time only for now. */}
-            {choice === "one_time" ? (
-              <GoldButton asChild>
-                <Link to={checkoutPath("program_activation", selectionId)}>
-                  Continue to activation payment
-                </Link>
-              </GoldButton>
-            ) : choice ? (
-              <GoldButton disabled>Continue to activation payment</GoldButton>
-            ) : null}
-          </div>
-        ) : (
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <Typography variant="body-sm" className="text-muted-soft">
-              Try the suggestions above, then recalculate to see an updated plan.
-            </Typography>
-            <div className="flex flex-wrap gap-2">
-              <GoldButton variant="ghost-outline" asChild>
-                <Link to={ROUTES.QUESTIONNAIRE}>Update Success Profile</Link>
-              </GoldButton>
-              <GoldButton variant="ghost-outline" asChild>
-                <Link to={ROUTES.SUCCESS_CENTERS}>Explore other programs</Link>
-              </GoldButton>
+      <section className="space-y-3">
+        {canProceed ? <StepHeading step={3} title="Pay your activation" /> : null}
+        <AppSurfaceCard padding="md">
+          {canProceed ? (
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <Typography variant="body-sm" className="max-w-xl text-muted-soft">
+                {choice === "one_time"
+                  ? "You'll check the amount and accept the checkout acknowledgment before paying."
+                  : choice
+                    ? oneTimeSelectable
+                      ? "Monthly payments aren't available yet. To pay now, choose to pay all at once."
+                      : "Monthly payments aren't available yet. Your choice is saved, and you can start it when they are."
+                    : "Choose how to pay in step 1 first."}
+              </Typography>
+              {/* TODO(installments): paced options pay their first installment
+                  once installment scheduling exists; one-time only for now. */}
+              {choice === "one_time" ? (
+                <GoldButton asChild>
+                  <Link to={checkoutPath("program_activation", selectionId)}>
+                    Continue to payment
+                  </Link>
+                </GoldButton>
+              ) : (
+                <GoldButton disabled>Continue to payment</GoldButton>
+              )}
             </div>
-          </div>
-        )}
-      </AppSurfaceCard>
+          ) : (
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <Typography variant="body-sm" className="max-w-xl text-muted-soft">
+                Once you've tried the suggestions above, your plan updates the
+                next time you open it.
+              </Typography>
+              <div className="flex flex-wrap gap-2">
+                <GoldButton variant="ghost-outline" asChild>
+                  <Link to={ROUTES.QUESTIONNAIRE}>Update Success Profile</Link>
+                </GoldButton>
+                <GoldButton variant="ghost-outline" asChild>
+                  <Link to={ROUTES.SUCCESS_CENTERS}>Explore other programs</Link>
+                </GoldButton>
+              </div>
+            </div>
+          )}
+        </AppSurfaceCard>
+      </section>
+
+      <ProjectionNotice projection={plan.projection} />
+      <PlanFooter
+        updatedAt={plan.updatedAt}
+        projection={plan.projection}
+        onRecalculate={() => void onRecalculate()}
+        recalculating={recalculating}
+      />
     </div>
   );
 }

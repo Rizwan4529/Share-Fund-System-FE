@@ -17,6 +17,10 @@ export function PaymentStatusChip({
   return <StatusChip tone={tone}>{label}</StatusChip>;
 }
 
+/** "none" / "under_review" from the API → "None" / "Under review". */
+const readableStatus = (value: string) =>
+  value ? value.charAt(0).toUpperCase() + value.slice(1).replace(/_/g, " ") : "—";
+
 /** Label/value rows for a payment (success page + detail page). */
 export function PaymentFacts({
   payment,
@@ -30,15 +34,14 @@ export function PaymentFacts({
     { label: "Type", value: PAYMENT_PURPOSE_LABELS[payment.purpose] },
     { label: "Amount", value: formatPaymentAmount(payment) },
     { label: "Date", value: formatPaymentDate(payment.paymentDate ?? payment.createdAt) },
-    { label: "Transaction reference", value: payment.providerTransactionRef ?? "—" },
     ...(payment.failureReason ? [{ label: "Note", value: payment.failureReason }] : []),
     ...(payment.status === "pending" && payment.lastAttemptFailureReason
       ? [{ label: "Last attempt", value: `Declined: ${payment.lastAttemptFailureReason}` }]
       : []),
     ...(showRefundFields
       ? [
-          { label: "Refund status", value: payment.refundStatus },
-          { label: "Dispute status", value: payment.disputeStatus },
+          { label: "Refund status", value: readableStatus(payment.refundStatus) },
+          { label: "Dispute status", value: readableStatus(payment.disputeStatus) },
         ]
       : []),
   ];

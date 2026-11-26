@@ -197,14 +197,16 @@ function SelectionCard({
                 {OBLIGATION_TYPE_LABELS[selection.obligationType]}
               </StatusChip>
               {selection.activationStatus === "paid" ? (
-                <StatusChip tone="gold">Activation paid</StatusChip>
+                <StatusChip tone="success">Activation paid</StatusChip>
               ) : null}
             </div>
           </div>
         </div>
         <div className="flex shrink-0 flex-wrap gap-2">
           <GoldButton asChild>
-            <Link to={activationPlanPath(selection._id)}>My recommendation</Link>
+            <Link to={activationPlanPath(selection._id)}>
+              {selection.activationStatus === "paid" ? "View my plan" : "My recommendation"}
+            </Link>
           </GoldButton>
           {program ? (
             <GoldButton variant="ghost-outline" asChild>

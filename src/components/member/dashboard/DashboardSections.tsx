@@ -284,6 +284,7 @@ function RecommendationItem({
 }) {
   const message = AFFORDABILITY_MESSAGES[recommendation.affordabilityStatus];
   const featured = recommendation.featuredOption;
+  const paid = recommendation.activationStatus === "paid";
   const money = (value: number | null) => (value != null ? formatCurrency(value, currency) : "—");
 
   return (
@@ -297,7 +298,11 @@ function RecommendationItem({
             {recommendation.categoryName}
           </Typography>
         </div>
-        <StatusChip tone={message.tone}>{message.title}</StatusChip>
+        {paid ? (
+          <StatusChip tone="success">Activation paid</StatusChip>
+        ) : (
+          <StatusChip tone={message.tone}>{message.title}</StatusChip>
+        )}
       </div>
 
       <div className="mt-4 grid gap-4 sm:grid-cols-2">
@@ -317,7 +322,11 @@ function RecommendationItem({
             <Typography variant="body-sm" className="mt-2 text-ink-heading">
               {featuredPlanText(featured, money)}
               <Typography as="span" variant="caption" color="muted">
-                {featured.reason === "selected" ? " (your choice)" : " (fits your budget)"}
+                {paid
+                  ? ` (paid${recommendation.activationPaidAt ? ` on ${formatDashboardDate(recommendation.activationPaidAt)}` : ""})`
+                  : featured.reason === "selected"
+                    ? " (your choice)"
+                    : " (fits your budget)"}
               </Typography>
             </Typography>
           ) : (

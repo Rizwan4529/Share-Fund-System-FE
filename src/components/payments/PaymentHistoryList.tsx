@@ -76,9 +76,6 @@ export function PaymentHistoryList({ limit }: { limit?: number }) {
                 </Typography>
                 <Typography variant="caption" color="muted" className="mt-1 block">
                   {formatPaymentDate(payment.paymentDate ?? payment.createdAt)}
-                  {payment.providerTransactionRef
-                    ? ` · Ref ${payment.providerTransactionRef}`
-                    : ""}
                 </Typography>
               </div>
               <div className="flex shrink-0 items-center gap-3">

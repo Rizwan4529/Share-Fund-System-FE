@@ -1,10 +1,22 @@
+import { formatCurrency } from "@/lib/app/greeting";
 import type {
   ActivationErrorCode,
+  ActivationOption,
   AffordabilityStatus,
   PlanLabel,
   ProjectionBasis,
 } from "@/types/activation";
 import { ROUTES } from "@/utils/constants";
+
+/** "Pay $1,250 all at once" / "$200 a month": what an option asks for. */
+export const optionTitle = (
+  option: ActivationOption | null,
+  oneTimeAmount: number,
+  currency?: string,
+) =>
+  option
+    ? `${formatCurrency(option.scheduledPayment, currency)} a month`
+    : `Pay ${formatCurrency(oneTimeAmount, currency)} all at once`;
 
 export const PLAN_LABELS: Record<PlanLabel, string> = {
   fast: "Fast",

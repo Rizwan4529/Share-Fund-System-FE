@@ -54,6 +54,9 @@ export type DashboardRecommendation = {
   activationPercentage: number | null;
   recommendedActivation: number | null;
   affordabilityStatus: AffordabilityStatus;
+  /** "paid" once the activation payment is confirmed. */
+  activationStatus: "unpaid" | "paid";
+  activationPaidAt: string | null;
   /**
    * The chosen plan (a paced plan or the one-time payment), else the fastest
    * plan that fits; null when none fits. One-time has no schedule (nulls).
