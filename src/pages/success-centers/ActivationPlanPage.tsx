@@ -64,8 +64,11 @@ export default function ActivationPlanPage() {
   const selection = selectionsQuery.data?.find((item) => item._id === selectionId);
   // Planning-only programs never have a plan, so don't ask for one (a 404).
   const knownPlanningOnly = selection?.programId?.programType === "planning";
+  // Refetch on every visit: the server brings the plan up to date with the
+  // current rules, profile and payment date when it's read.
   const planQuery = useGetActivationPlanQuery(selectionId, {
     skip: !selectionId || selectionsQuery.isLoading || knownPlanningOnly,
+    refetchOnMountOrArgChange: true,
   });
   const [calculate, calcState] = useCalculateActivationMutation();
 
